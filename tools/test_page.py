@@ -77,6 +77,10 @@ def audit(browser,w):
         aligned('.photoPair canvas','y','width','height')
         assert t.is_visible('#coords') and t.locator('#coordTable tbody tr').count()==5
         assert '4' in t.inner_text('#coordTable [aria-current]')
+        click('#coordTable tbody tr:nth-child(2)')
+        assert '1' in t.inner_text('#coordTable [aria-current]')
+        click('#coordTable tbody tr:nth-child(5)')
+        assert '4' in t.inner_text('#coordTable [aria-current]')
         click('#expand')
         assert t.is_visible('.viewer.large') and t.evaluate("document.querySelector('header').inert")
         t.keyboard.press('Escape')
@@ -208,12 +212,17 @@ def audit(browser,w):
         click('#labMode button:last-child');check('labScope','Sheep')
         snap('stats','#stats')
         assert t.is_visible('#dxChart') and t.is_visible('#timeChart')
-        aligned('#selectedImage .moonPair img:nth-child(-n+2)','y','height','width')
+        aligned('#selectedImage .moonPair > img','y','height','width')
         for i in range(1,5):
             click(f'#dx button:nth-child({i})')
             chart_pair('#dxChart')
         snap('shift','#dxChart')
         assert t.locator('#dist tbody tr').count()==50
+        assert t.is_visible('#borderNote')
+        first_before=t.locator('#dist tbody tr:first-child button').get_attribute('data-name')
+        click('#sortDist');assert 'Worsened' in t.inner_text('#sortDist')
+        assert t.locator('#dist tbody tr:first-child button').get_attribute('data-name')!=first_before
+        click('#sortDist');assert 'Improved' in t.inner_text('#sortDist')
         check('groupRead','-0.0110');check('recheck','+0.0625');snap('leave','#loo')
         click('#cohort button:nth-child(2)');click('#interior');check('groupRead','+0.0003')
         assert t.locator('#dist tbody tr').count()==44
@@ -245,7 +254,7 @@ def audit(browser,w):
         click('#uSteps button:first-child');check('uNote','+0.532')
         click('#uSteps button:last-child');check('uNote','-0.092')
         click('#uMetric button:last-child');check('uNote','+2.2811')
-        t.select_option('#uCase','except');check('uNote','+0.1616')
+        t.select_option('#uCase','except');check('uNote','+0.1616');check('rhoPicked','43 images')
         snap('u','#trend')
         for i,sec in enumerate([0,6,12,18,26,34,41,48]):
             click(f'#chapters button:nth-child({i+1})')

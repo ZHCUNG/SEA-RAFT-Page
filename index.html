@@ -45,7 +45,7 @@
 </div>
 <div class="photoPair">
 <figure id="first"><canvas tabindex="0" aria-label="Source frame. Use the arrow keys to move the selected point."></canvas><figcaption><b>A</b>Source</figcaption></figure>
-<figure id="second"><canvas aria-label="Optical flow and predicted endpoint"></canvas><figcaption><span id="rightTitle"></span></figcaption><span id="bTip" hidden>Pick a point in frame A</span></figure>
+<figure id="second"><canvas aria-label="Optical flow and predicted endpoint"></canvas><figcaption><b id="rightBadge">B</b><span id="rightTitle"></span></figcaption><span id="bTip" hidden>Pick a point in frame A</span></figure>
 </div>
 <div class="mobilePair"><button id="switchA">Pick in A</button><canvas id="peek" aria-label="Source and target close-ups"></canvas></div>
 <div class="controls3">
@@ -201,12 +201,12 @@
 <div class="eyebrow"><span>06</span>Further analysis</div><h2>Why does mean EPE fall when it rises on most images?</h2><p id="finding" class="intro"></p>
 <div id="statsStatus" role="status"></div>
 <div class="panel"><div class="panelhead"><h3>ΔEPE = EPE at step 4 − EPE at step 2</h3><div class="seg" id="cohort"></div></div>
-<div class="between"><label>Image pairs <select id="border"><option value="crop">Paired crops</option><option value="reflect">Reflection padding</option></select></label><label><input id="interior" type="checkbox"> Trim 32 px per side</label></div>
+<div class="between"><span class="row borderRow"><label>Image pairs <select id="border"><option value="crop">Paired crops</option><option value="reflect">Reflection padding</option></select></label><small id="borderNote" class="muted">(Original 6 only)</small></span><label><input id="interior" type="checkbox"> Trim 32 px per side</label></div>
 <div id="summaryGrid"><div id="tiles"></div><div class="metrics" id="groupRead"></div></div>
 <p id="groupNote" class="small"></p><div id="sixChart"></div>
 <p id="interval" class="small"></p>
 <details id="changes" open><summary>EPE by image and step</summary>
-<div class="between"><span id="rangeNote" class="small"></span><label id="rangeControl"><input id="localRange" type="checkbox"> Show only changes within ±0.5 px</label></div>
+<div class="between"><span id="rangeNote" class="small"></span><div class="row tableTools"><button id="sortDist" type="button" class="quiet">Sort: Improved first ↓</button><label id="rangeControl"><input id="localRange" type="checkbox"> Show only changes within ±0.5 px</label></div></div>
 <div id="dist" class="scroll"></div></details>
 <div id="loo"><div class="rule"></div><div class="between"><h3>Can one image reverse the trend?</h3><label>Search <input id="search" type="search" size="9" placeholder="Image name"></label><select id="omit" aria-label="Choose an image to leave out"></select></div>
 <div class="split"><div id="selectedImage"></div><div><p id="leaveDesc"></p><button id="openCase" class="quiet">Open in lab ↗</button><div id="recheck"></div><p id="leaveResult" aria-live="polite"></p></div></div></div>
@@ -258,6 +258,6 @@
   year={2024},
   doi={10.1007/978-3-031-72667-5_3}
 }</pre><button id="copy">Copy citation</button></details>
-<footer><span>SEA-RAFT</span><a href="#top">Back to top ↑</a></footer></div></section>
+<footer><span>SEA-RAFT · Independent course study &amp; supplementary experiments · <a href="https://github.com/ZHCUNG/SEA-RAFT-Page" target="_blank" rel="noopener">Repository ↗</a></span><a href="#top">Back to top ↑</a></footer></div></section>
 </main>
 <noscript><style>.viewer,.panel,.feature{display:none!important}</style><img src="assets/real/a.webp" alt="Source"><img src="assets/real/b.webp" alt="Target"><p>Enable JavaScript to select pixels. The maps show the book cover’s EPE at steps 2 and 4. Mean EPE rose from 0.1560 to 0.4792 px for the book and fell from 0.0359 to 0.0204 px for the scissors.</p><figure class="striped"><img src="assets/book/error2.png" alt="Book at step 2"></figure><figure class="striped"><img src="assets/book/error4.png" alt="Book at step 4"></figure></noscript></body></html>

@@ -140,7 +140,7 @@ button:disabled{opacity:.5;cursor:default}
 #preview button{position:relative}
 #preview button.active::after{content:"✓";position:absolute;top:12px;right:12px;display:grid;place-items:center;width:24px;height:24px;border:2px solid white;border-radius:50%;background:var(--blue);color:white;font-weight:700}
 #preview img{height:auto;width:100%}
-.striped{position:relative}
+.striped{position:relative;overflow:hidden;border-radius:7px}
 .striped:after{content:'';position:absolute;inset:0 0 0 auto;width:4.6875%;background:repeating-linear-gradient(45deg,#d4d8e0 0 4px,#717b8a 4px 5px)}
 #method{padding-top:80px}#paper{background:#f6f8fd;border-block:1px solid var(--line)}
 #method{border-top:1px solid var(--line)}
@@ -165,8 +165,9 @@ button[aria-pressed=true]:not(.active),.network button[aria-pressed=true],.lit{c
 .example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
 .example>div{position:relative;overflow:hidden;border-radius:7px}
 .example img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:7px}
-.example #maskPos{position:absolute;bottom:0;left:0;z-index:2}
-.example div:has(input):after{content:'';position:absolute;inset:0 auto 0 calc(var(--left) - 17%);width:34%;background:repeating-linear-gradient(45deg,#c4d0ed 0 5px,#d5dff6 5px 10px)}
+.example .occluded:after{content:'';position:absolute;inset:0 auto 0 calc(var(--left) - 17%);width:34%;background:repeating-linear-gradient(45deg,#c4d0ed 0 5px,#d5dff6 5px 10px)}
+.maskControl{display:grid;gap:4px;width:100%;max-width:280px;margin:2px 0 4px;font-size:13px;color:var(--muted)}
+.maskControl input{margin:0}
 .abHead,#abChart button{display:grid;grid-template-columns:120px 1fr 135px;width:100%;gap:8px;padding:6px 10px}
 .abHead span:nth-child(2){text-align:center}
 .abHead span:last-child{text-align:right}
@@ -444,6 +445,7 @@ header,#overview{--blue:#1756a9;--ink:#172331;--line:#dee4ef;color:var(--ink);li
 #coords #trail{width:340px;margin:auto;fill:#536782}
 #sourceCoord{text-align:left;font-weight:600}
 #coordTable table{margin-bottom:0;font-variant-numeric:tabular-nums}
+#coordTable tbody tr{cursor:pointer}
 #coordTable [aria-current] td{background:#fff4ed;color:#ac4216;font-weight:600}
 #flow .explanation{display:flex;justify-content:space-between;gap:24px;text-align:left;align-items:center;padding-top:22px}
 #flow .explanation .link{margin:0}
@@ -640,12 +642,26 @@ header,#overview{--blue:#1756a9;--ink:#172331;--line:#dee4ef;color:var(--ink);li
 #recheck{margin-top:18px}
 #recheck svg{max-width:430px}
 #selectedImage .moonPair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#selectedImage .moonPair img:last-child{grid-column:1/-1;width:100%;max-width:330px;margin:auto}
+#selectedImage .moonPair figure.striped{grid-column:1/-1;width:100%;max-width:330px;margin:auto}
+#detail.highlight{background:var(--ice);border-color:#a8b8df;padding:5px 12px;font-weight:600}
+#detail.highlight:hover{background:#e3ecff;border-color:var(--blue)}
 #rankLesson{gap:3%}
 #rankBars button{display:grid;grid-template-columns:34px 1fr 75px;width:100%;border:none;padding:5px;background:transparent}
-#rankBars i{height:14px;background:var(--blue)}
-#rankBars button.active{color:var(--ink);background:#e6efff}
-#rankBars button.active i{background:var(--orange)}
+#rankBars i{height:14px;background:#c5d6f7;border-radius:0 4px 4px 0;transition:background-color .16s}
+#rankBars button:hover i{background:#8eaee8}
+#rankBars button.active{color:var(--blue);background:#e6efff;font-weight:600}
+#rankBars button.active i{background:var(--blue)}
+select:disabled{opacity:.6;background:#f3f5fa;color:var(--muted);cursor:not-allowed}
+select:disabled:hover{border-color:#d6ddeb;color:var(--muted);background:#f3f5fa}
+.borderRow{gap:8px}
+.tableTools{gap:14px}
+#sortDist{min-height:32px;font-size:13px;padding:4px 10px}
+.rhoMeta{margin-bottom:4px}
+.rhoKey{display:inline-flex;align-items:center;gap:5px;margin-left:10px;color:var(--ink)}
+.rhoKey i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.rhoKey .pos{background:#3158bc}
+.rhoKey .neg{background:#bd5126}
+#rhoPicked{color:var(--blue);font-weight:600}
 #rankRead{min-height:56px}
 #rankTabs{margin-bottom:10px}
 #uncertainty h4{margin-bottom:12px;color:var(--blue)}

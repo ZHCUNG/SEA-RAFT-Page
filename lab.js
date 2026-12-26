@@ -181,6 +181,7 @@ function syncLab(){
  $('left').value=lab.l;$('right').value=lab.r;$('inside').checked=lab.inner;
  $('detail').hidden=lab.n!=='scissors'||lab.layer!=='error';
  $('detail').textContent=lab.detail?'Use 0–1 px scale':'Use 0–0.10 px scale';
+ $('detail').classList.toggle('highlight',!lab.detail);
  const single=['a','b'].includes(lab.layer);
  const pair=document.querySelector('.comparePair');
  pair.classList.toggle('single',single);pair.classList.toggle('swipe',lab.swipe&&!single);pair.classList.toggle('right',lab.side===1);
@@ -198,7 +199,9 @@ function syncLab(){
 buttons('mobileSides',['','',''],0,i=>{lab.swipe=i===2;lab.side=i===1?1:0;renderLab()});
 function plotTarget(qs,all){
  const {l,r}=lab;
- let R=all?Math.max(.125,...qs.map(q=>Math.max(Math.abs(q.u-24),Math.abs(q.v))*1.25)):(lab.n==="scissors" ? .125 : 1.25);
+ const baseR=lab.n==='scissors'?.125:1.25;
+ const span=list=>Math.max(...list.map(q=>Math.max(Math.abs(q.u-24),Math.abs(q.v))*1.25));
+ let R=all?Math.max(.125,span(qs)):Math.max(baseR,span([qs[l],qs[r]]));
  let s=rect(0,0,440,290,'#f6f8fd',10),h=110,w=220,cy=134;
  for(let i=-5;i<=5;i++){
  let v=i*22,b=i===0?'#8da1c3':'#dce4f1';
@@ -212,6 +215,7 @@ function plotTarget(qs,all){
  let outside=false;
  let ps=qs.map(q=>[220+(q.u-24)/R*h,cy+q.v/R*h]);
  if(all)s+=path('M'+ps.map(p=>p.join(' ')).join('L'),'#8194b7',1.4,'none','stroke-dasharray="3 3"');
+ const selPos={};
  ps.forEach(([X,Y],i)=>{
  if(!all&&i!==l&&i!==r)return;
  let color=i===l?C:i===r?O:M;
@@ -226,8 +230,20 @@ function plotTarget(qs,all){
  if(all){
  let lx=48+86*i;
  s+=path('M'+px+' '+py+'L'+lx+' 21',color,1,'none','stroke-dasharray="3 4"')+txt(lx,15,stepName(i),color,13)
- }else s+=txt(px+(i===l?-9:9),py+(i===l?-6:13),i,color,12,i===l?'end':'start')
+ }else selPos[i]=[px,py,color];
  });
+ if(!all){
+  const place=(i,other)=>{
+   const [px,py,color]=selPos[i],dx=px-220,dy=py-cy,dist=Math.hypot(dx,dy);
+   const a=dist>4?Math.atan2(dy,dx):(i===l?-Math.PI/4:Math.PI/4);
+   let lx=px+Math.cos(a)*14,ly=py+Math.sin(a)*14+4;
+   if(Math.abs(lx-220)<16&&Math.abs(ly-cy)<16){lx=px+(dx<0?-14:14);ly=py+(i===l?-12:16)}
+   return {i,lx:clamp(lx,118,322),ly:clamp(ly,34,240),align:lx>=px?'start':'end',color};
+  };
+  const a=place(l),b=place(r);
+  if(Math.abs(a.lx-b.lx)<18&&Math.abs(a.ly-b.ly)<14){a.ly=clamp(a.ly-10,34,240);b.ly=clamp(b.ly+10,34,240)}
+  for(const p of [a,b])s+=txt(p.lx,p.ly,p.i,p.color,12,p.align);
+ }
  s+=txt(220,282,(outside?'Outliers shown at edge · ':'')+'Range ±'+Number(R.toPrecision(4))+' px',K,13);
  return s
 }
@@ -259,7 +275,7 @@ function labDraw(a,b,field){
   line(lc,cut,0,cut,320,'white',3);circle(lc,cut,160,11,C);line(lc,cut-4,160,cut+4,160,'white')
  }else draw(startCanvas($('rc'),512,320),b);
  let meta=META[lab.n];
- $('labLegend').innerHTML=(legend(field,meta.cap,meta.u)||(field==='b'?'Cross = true endpoint · Blue circle and orange square = predictions':'True shift = 24 px right'))+' · Stripes = no match'+(lab.inner?' · Gray = excluded border':'');
+ $('labLegend').innerHTML=(legend(field,meta.cap,meta.u)||(field==='b'?'Cross = true endpoint · Blue circle and orange square = predictions':'True shift = 24 px right'))+(lab.n==='scissors'&&field==='error'?' · Most errors < 0.10 px':'')+' · Stripes = no match'+(lab.inner?' · Gray = excluded border':'');
 }
 async function renderLab(){
  let id=++labSeq;syncLab();ready=false;statusBox('lab','');

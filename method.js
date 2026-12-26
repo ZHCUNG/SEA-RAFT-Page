@@ -101,14 +101,14 @@ function stepName(i){return i?'Step '+i:'Initial'}
  $('corrBack').onclick=()=>{stop();show((current+3)%4)};playGuard($('query'),stop);
  let lossMode=0;
  function situation(i){
- $('lesson').innerHTML='<div class="example"><img loading="lazy" alt="Source texture" src="assets/'+(i===1?'book':'real')+'/a.webp"><div><img loading="lazy" alt="Target patch" src="assets/'+(i===1?'book':'real')+'/b.webp">'+(i===2?'<input type="range" aria-label="Move the occluder" id="maskPos" value="57">':'')+'</div></div><div><p>'+['Distinctive textures make matching easier. Try a prediction close to the true position.','Repeated patterns create several plausible matches. Both loss components share one center.','Move the striped mask to hide part of the target. The slider changes only the illustration.'][i]+'</p><button id="caseR">'+(i?'Try a large error':'Try zero error')+'</button></div>';
+ $('lesson').innerHTML='<div class="example"><img loading="lazy" alt="Source texture" src="assets/'+(i===1?'book':'real')+'/a.webp"><div'+(i===2?' class="occluded"':'')+'><img loading="lazy" alt="Target patch" src="assets/'+(i===1?'book':'real')+'/b.webp"></div></div><div><p>'+['Distinctive textures make matching easier. Try a prediction close to the true position.','Repeated patterns create several plausible matches. Both loss components share one center.','Move the striped mask to hide part of the target. The slider changes only the illustration.'][i]+'</p>'+(i===2?'<label class="maskControl"><span>Occluder position</span><input type="range" aria-label="Move the occluder" id="maskPos" value="57"></label>':'')+'<button id="caseR">'+(i?'Try a large error':'Try zero error')+'</button></div>';
  if(i===1){
  let group=document.createElement('div');group.id='patterns';group.className='seg';$('lesson').lastChild.append(group);
  buttons('patterns',['Match 1','Match 2','Match 3'],0,j=>{
  const patch=document.querySelector('.example div img');patch.style.transformOrigin=['52% 50%','40% 66%','59% 46%'][j];patch.style.transform='scale(2.6)'
  });group.firstChild.click()
  }
- if(i===2){let slider=$('maskPos');slider.oninput=()=>slider.parentElement.style.setProperty('--left',slider.value+'%');slider.oninput()}
+ if(i===2){let slider=$('maskPos'),target=document.querySelector('.example .occluded');slider.oninput=()=>target.style.setProperty('--left',slider.value+'%');slider.oninput()}
  $('caseR').onclick=()=>{$('residual').value=i?8:0;mol()};$('caseR').click()
  }
  function mol(){

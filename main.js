@@ -206,7 +206,12 @@ function drawCoordinates(qs){
  $('trail').innerHTML=art+'<circle cx="'+pts[ft][0]+'" cy="'+pts[ft][1]+'" r="6" fill="#df591e" stroke="white" stroke-width="1.5"/>';
  $('sourceCoord').textContent='Source pixel ('+fx+', '+fy+') · +x right, +y down';
  $('coordTable').innerHTML=table(['Step','Δx / px','Δy / px','Endpoint in B'],qs.map((p,i)=>[i||'0 · Initial',fix(p.u,2),fix(p.v,2),'('+fix(p.X,2)+', '+fix(p.Y,2)+')']));
- $('coordTable').querySelectorAll('tbody tr')[ft].setAttribute('aria-current','step');
+ $('coordTable').querySelectorAll('tbody tr').forEach((tr,i)=>{
+  if(i===ft)tr.setAttribute('aria-current','step');
+  tr.tabIndex=0;tr.title='Show '+(i?'step '+i:'initial estimate');
+  tr.onclick=()=>{stopFlow();ft=i;paintFlow()};
+  tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.click()}};
+ });
 }
 function presetValue(idx,t){
  const [u,v,U]=META.real.presets[idx][t];
@@ -224,7 +229,8 @@ async function paintFlow(){
  const q=idx<0?query('real',ft,fx,fy):presetValue(idx,ft);closeups(a,b,q);
  frame(startCanvas(first,768,432),a,fx,fy,q,false,false);
  frame(startCanvas(second,768,432),img,fx,fy,q,b,view!=='b');
- $('rightTitle').textContent=({b:'Target B',flow:'Optical flow',u:'Uncertainty U'})[view];
+ $('rightBadge').textContent=({b:'B',flow:'F',u:'U'})[view];
+ $('rightTitle').textContent=({b:'Target',flow:'Optical flow',u:'Uncertainty'})[view];
  setSide(showB);
 
  let outside=q.X<0||q.Y<0||q.X>=768||q.Y>=432;

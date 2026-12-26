@@ -5,7 +5,7 @@ let data;
  try{data=await loadNumbers();statusBox('stats','')}catch(e){statusBox('stats','Could not load statistics',()=>location.reload());return}
  const get=(key,g,reg='full')=>data[key].filter(r=>(r.group===g||(key==='per_image'&&g==='all50'))&&r.region===reg);
 const cohorts=['pilot6','extra44','all50'];
-let cohort=2;
+let cohort=2,descSort=false,lastDs=[],lastSix=false;
 const metric=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
 function dots(el,pts,lo,hi,choose){
  const pos=v=>clamp((v-lo)/(hi-lo)*100,0,100);
@@ -29,10 +29,13 @@ function dots(el,pts,lo,hi,choose){
 }
 function chosen(where,n){$$(where+' .track button').forEach(b=>b.classList.toggle('picked',b.dataset.name===n))}
 function rankedTable(ds,six){
+ lastDs=ds;lastSix=six;
  const local=!six&&$('localRange').checked;
  const limit=local ? 0.5 : Math.max(.0001,...ds.map(a=>Math.abs(a.v)));
- const rows=ds.filter(a=>Math.abs(a.v)<=limit);
+ const ordered=[...ds].sort((a,b)=>descSort?b.v-a.v:a.v-b.v);
+ const rows=ordered.filter(a=>Math.abs(a.v)<=limit);
  $('rangeControl').hidden=six;
+ $('sortDist').textContent=descSort?'Sort: Worsened first ↑':'Sort: Improved first ↓';
  $('rangeNote').textContent=(local?rows.length+' of '+ds.length+' images · ':'')+'EPE (px) · Left = decrease · Right = increase · ±'+fix(limit,2)+' px';
  $('dist').innerHTML=table(['Image','Initial','Step 1','Step 2','Step 3','Step 4','Step 4 − Step 2','Δ / px'],rows.map(a=>{
   const w=Math.abs(a.v)*50/limit;
@@ -41,11 +44,13 @@ function rankedTable(ds,six){
   return [name,...a.e.map(v=>fix(v)),bar,sign(a.v)]
  }));
 }
+$('sortDist').onclick=()=>{descSort=!descSort;rankedTable(lastDs,lastSix);if(!lastSix)leave()};
 function distribution(){
- $('search').setCustomValidity('');$('localRange').checked=false;
+ $('search').setCustomValidity('');$('localRange').checked=false;descSort=false;
  let group=cohorts[cohort],reg=$('interior').checked?'inner':'full',mode=$('border').value;
  let six=!cohort,ds=[];
  $('border').disabled=!six;
+ $('borderNote').hidden=six;
  if(six){
  ds=data.check.filter(r=>r.mode===mode).map(r=>({n:r.name,e:steps.map((_,i)=>r[reg+i])}))
  }else{
@@ -109,7 +114,7 @@ function leave(){
  const can=scenes.includes(n);
  $('openCase').hidden=!can;
  $('openCase').onclick=()=>sample(scenes.indexOf(n),true,area==='inner');
- $('selectedImage').innerHTML=can?'<div class="moonPair"><img src="assets/'+n+'/a.webp" alt="'+titleOf(n)+' A"><img src="assets/'+n+'/b.webp" alt="'+titleOf(n)+' B"><img src="assets/'+n+'/error4.png" alt="Error at step 4"></div><p class="small">'+titleOf(n)+' · Full frame · Yellow marks step 4 errors of at least 1 px. '+(n==='fullmoon'?'Colors match at 85.49% of valid coordinates before alignment. The background has little texture, but the cause of the large error is unclear.':'')+'</p>':'<b>'+titleOf(n)+' · Mean EPE by step (px)</b>'+lineChart(values.map(r=>r.epe),-1);
+ $('selectedImage').innerHTML=can?'<div class="moonPair"><img src="assets/'+n+'/a.webp" alt="'+titleOf(n)+' A"><img src="assets/'+n+'/b.webp" alt="'+titleOf(n)+' B"><figure class="striped"><img src="assets/'+n+'/error4.png" alt="Error at step 4"></figure></div><p class="small">'+titleOf(n)+' · Full frame · Yellow marks step 4 errors of at least 1 px; stripes mark the 24 unmatched columns. '+(n==='fullmoon'?'Colors match at 85.49% of valid coordinates before alignment. The background has little texture, but the cause of the large error is unclear.':'')+'</p>':'<b>'+titleOf(n)+' · Mean EPE by step (px)</b>'+lineChart(values.map(r=>r.epe),-1);
 }
 statView={
  capture:()=>({cohort,mode:$('border').value,inner:$('interior').checked,n:$('omit').value,local:$('localRange').checked,search:$('search').value,open:$('changes').open}),
@@ -229,11 +234,12 @@ function qPlot(){
  let rho=selected.reduce((v,r)=>v+r.rho,0)/selected.length;
  $('qChart').innerHTML=bars(['Q1 low U','Q2','Q3','Q4','Q5 high U'],vs,-1,metricKey==='epe'?4:2);
  $('uNote').textContent=(key==='except'?'All 44 · Mean ρ '+sign(get('summary','extra44')[ut].rho_mean,3)+' · Excluding Moon · ':'')+stepName(ut)+' · '+selected.length+(selected.length===1?' image':' images')+(selected.length===1?' · ρ ':' · Mean ρ ')+sign(rho,3)+' · Q5 − Q1 = '+sign(vs[4]-vs[0])+(metricKey==='epe'?' px':' percentage points');
+ if($('rhoPicked'))$('rhoPicked').textContent=key==='all'?'Showing all 44 new images':key==='except'?'Showing 43 images (excl. Moon)':titleOf(key)+' · ρ = '+sign(rho,3);
  chosen('#rho',key)
 }
 function rhoPlot(t){
  ut=t;trend(t);let list=extra.filter(a=>a.step===t).map(a=>({n:a.name,v:a.rho}));
- $('rho').innerHTML='<p class="small">Select a dot to see the quintiles for that image. The dashed line marks ρ = 0.</p>';
+ $('rho').innerHTML='<div class="between rhoMeta"><p class="small">Select a dot to see the quintiles for that image. <span class="rhoKey"><i class="pos"></i>ρ &gt; 0</span><span class="rhoKey"><i class="neg"></i>ρ ≤ 0</span> · Dashed line: ρ = 0</p><span id="rhoPicked" class="small num"></span></div>';
  dots($('rho'),list,-1,1,n=>{$('uCase').value=n;qPlot()});qPlot()
 }
 buttons('uMetric',['Mean EPE (px)','EPE > 1 px (%)'],0,i=>{metricKey=i?'over1_pct':'epe';qPlot()});
