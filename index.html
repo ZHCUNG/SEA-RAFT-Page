@@ -154,7 +154,7 @@
 <div class="row"><button id="corrBack" aria-label="Back">←</button><button id="corrPlay" class="primary icon" aria-label="Play the lookup"><i data-i="play"></i></button><div id="csteps" class="seg"></div><button id="corrNext" class="icon" aria-label="Next"><i data-i="arrow"></i></button></div>
 </div></div>
 <div class="seg" id="selectLvl"></div><div id="mapGrid"></div><small id="queryRead"></small>
-<details open><summary>Inside the update</summary>
+<details><summary>Inside the update</summary>
 <p>For a 512 × 320 input, the four target grids range from 64 × 40 to 8 × 5. Bilinear interpolation lets the model sample between grid points.</p>
 <div class="math">f<sub>t+1</sub> = f<sub>t</sub> + Δf<sub>t+1</sub></div>
 <p>Both SEA-RAFT encoders use truncated ResNets. Two ConvNeXt blocks combine motion features, context and the hidden state. Because the model adds the residual before upsampling, it can differ from the change in full-resolution flow.</p></details>
@@ -170,8 +170,8 @@
 <div class="lossSettings"><div class="between">Residual r <output id="rv"></output></div><div class="row" id="loss"></div><p class="small" id="tradeoff"></p><details open><summary>Mixture weight and scale</summary>
 <label for="alpha" class="between">Fixed component weight α <output id="alphav"></output></label><input type="range" id="alpha" min="0" max="100" value="80">
 <label for="widthB" class="between">Wide scale b <output id="scaleValue"></output></label><input type="range" min="1" max="8" value="4" step=".25" id="widthB"><button id="alphaReset" class="quiet">Reset parameters</button></details></div></div>
-<details open><summary>Why do the curves share a center?</summary><p>Both components describe errors around the same displacement. For a residual r on either axis, the Laplace density is L<sub>b</sub>(r) = exp(−|r| / b) / (2b). At b = 1, the negative log density equals absolute error plus a constant. The wider component can soften the penalty for large errors.</p><div class="math">ℓ(r) = −log [ α L₁(r) + (1 − α) L<sub>exp(β₂)</sub>(r) ]</div><p>Both axes share the mixture weights and scales predicted for each pixel, with β₂ in [0, 10]. Training averages the two axis losses and gives earlier predictions less weight.</p></details>
-<details open><summary>Uncertainty score U</summary><p>U is a dimensionless, softmax-weighted mean of the two log scales. The Spring-S checkpoint fixes one log scale at zero, so U = (1 − α) × β₂.</p></details>
+<details><summary>Why do the curves share a center?</summary><p>Both components describe errors around the same displacement. For a residual r on either axis, the Laplace density is L<sub>b</sub>(r) = exp(−|r| / b) / (2b). At b = 1, the negative log density equals absolute error plus a constant. The wider component can soften the penalty for large errors.</p><div class="math">ℓ(r) = −log [ α L₁(r) + (1 − α) L<sub>exp(β₂)</sub>(r) ]</div><p>Both axes share the mixture weights and scales predicted for each pixel, with β₂ in [0, 10]. Training averages the two axis losses and gives earlier predictions less weight.</p></details>
+<details><summary>Uncertainty score U</summary><p>U is a dimensionless, softmax-weighted mean of the two log scales. The Spring-S checkpoint fixes one log scale at zero, so U = (1 − α) × β₂.</p></details>
 </div>
 <div class="panel split" id="pretrain"><div><div class="eyebrow">Rigid-flow pretraining</div><h3>Camera motion creates optical flow</h3><p>Move the camera right. Both signs shift left in the image, and the nearer sign moves farther.</p>
 <label for="depth" class="between">Near sign depth <output id="depthV"></output></label><input type="range" id="depth" min="2" max="8" step=".5" value="2.5">
@@ -210,46 +210,44 @@
 <div id="dist" class="scroll"></div></details>
 <div id="loo"><div class="rule"></div><div class="between"><h3>Can one image reverse the trend?</h3><label>Search <input id="search" type="search" size="9" placeholder="Image name"></label><select id="omit" aria-label="Choose an image to leave out"></select></div>
 <div class="split"><div id="selectedImage"></div><div><p id="leaveDesc"></p><button id="openCase" class="quiet">Open in lab ↗</button><div id="recheck"></div><p id="leaveResult" aria-live="polite"></p></div></div></div>
-<details open><summary>How does the shift size affect EPE?</summary><p>We tested four horizontal shifts on the original six images using reflection padding. These 24 pairs form a separate experiment.</p><div class="seg" id="dx"></div><div id="dxChart"></div></details></div>
+<details id="shiftDetails"><summary>How does the shift size affect EPE?</summary><p>We tested four horizontal shifts on the original six images using reflection padding. These 24 pairs form a separate experiment.</p><div class="seg" id="dx"></div><div id="dxChart"></div></details></div>
 <div id="cost" class="panel"><h3>How much time do two extra updates take?</h3><p>Median inference time rose by <strong>22.34 ms</strong>, from 81.92 ms at step 2 to 104.26 ms at step 4.</p>
 <div class="between"><div class="steps" id="timeSteps"></div><label><input type="checkbox" id="initial"> Include initial estimate</label><label><input type="checkbox" id="compareCost" checked> Show EPE for the 44 new images</label></div><div id="timeChart"></div><p id="timeRead" class="num"></p><p class="small">RTX 3050 Laptop GPU · 512 × 320 · FP32 · 30 runs per setting. We timed only the original six images.</p>
-<details open><summary>Why does the initial estimate have two timings?</summary>
+<details><summary>Why does the initial estimate have two timings?</summary>
 <p>The initial prediction alone takes <strong>22.79 ms</strong>. With <code>iters=0</code>, the model still extracts features and builds the correlation volume, taking <strong>60.04 ms</strong>. Both paths produce the same initial flow and distribution parameters.</p></details>
 <p class="small timingNote">We ran each setting five times per image in random order after warm-up. We synchronized CUDA around each pass, excluded data loading and kept the 231.43 ms outlier at step 4.</p></div>
+<div id="extended" class="panel">
+<div class="panelhead"><h3>What happens beyond 4 updates — and why do scenes drift?</h3><div class="seg" id="extTab"></div></div>
+<p class="small">SEA-RAFT-S is trained with 4 updates. Running the same checkpoint out to 12 updates tests whether extra iterations recover drifting scenes or push the recurrent state past its training horizon.</p>
+<div id="extPane0">
+<div class="between extBar"><div class="seg" id="extSeries"></div><label><input type="checkbox" id="extZero"> Include initial estimate (step 0)</label></div>
+<div class="split plotPair"><figure><figcaption id="extCurveTitle">Mean EPE across updates (px)</figcaption><div id="extCurve"></div></figure><figure><figcaption>Optimal step (argmin EPE) · All 50 images</figcaption><div id="extHist"></div></figure></div>
+<p id="extRead" class="num"></p>
+<p class="small">Across all 50 images, 47/50 reach minimum EPE within steps 1–5 (19 at step 2); from step 4 to step 12, 48/50 worsen (43/43 excluding Moon). In a separate 2/4/8/12 timing pass on the same RTX 3050 (original 6 images, 30 runs/setting), pushing from step 4 to step 12 adds <strong>+75.2 ms (+82% latency)</strong>, while 44-image mean ρ(U, EPE) deepens from −0.092 to −0.163.</p>
+</div>
+<div id="extPane1" hidden>
+<div class="between extBar"><div class="seg" id="diagMode"></div><span class="small">Frame A gradient quartiles · Valid 488 × 320 region</span></div>
+<div class="split diagGrid"><div id="diagChart"></div><div><p id="diagRead"></p><div id="diagTable" class="scroll"></div></div></div>
+<p class="small">Flat pixels have gradient magnitude &lt; 5 (grayscale 0–255). Across all 50 images, flat-area fraction correlates negatively with ΔEPE (Spearman ρ = −0.435; −0.400 excluding Moon): densely textured scenes drift more after step 2 than scenes with large flat backgrounds.</p>
+</div>
+</div>
 <div id="uncertainty" class="panel"><h3>Does lower uncertainty imply lower error?</h3>
-<h4>01   What happens at one pixel?</h4>
-<div class="split counter"><div><div class="seg" id="uLayers"></div><div class="between"><b>Step 2</b><b>Step 4</b></div><div class="duo"><figure class="striped"><img src="assets/book/u2.png" alt="Book uncertainty at step 2" loading="lazy"></figure><figure class="striped"><img src="assets/book/u4.png" alt="Book uncertainty at step 4" loading="lazy"></figure><figure class="striped"><img src="assets/book/error2.png" alt="Book error at step 2" loading="lazy"></figure><figure class="striped"><img src="assets/book/error4.png" alt="Book error at step 4" loading="lazy"></figure></div></div>
-<div class="counterNotes"><b>Book cover · Pixel (240, 160)</b>
-<p><b>Uncertainty U</b>0.0571 → 5.86 × 10⁻⁶</p>
-<p><b>Endpoint error</b>0.2045 → 0.9631 px</p>
-</div></div>
-<h4>02   Do pixels with higher U have larger errors?</h4><p class="small">We split the book image’s valid pixels into five equal groups by step 4 uncertainty. Select a quintile to highlight it on both maps.</p>
+<div id="uCounter" class="uCounter">
+<div><span class="eyebrow">Single-pixel counterexample</span><b>Book cover · Pixel (240, 160)</b></div>
+<div class="uPair"><span>Uncertainty U<strong class="blue">0.0571 → 5.86 × 10⁻⁶</strong></span><span>Endpoint error<strong class="orange">0.2045 → 0.9631 px</strong></span></div>
+<button id="uToLab" type="button" class="quiet">Inspect pixel in lab ↑</button>
+</div>
+<h4>01   Do pixels with higher U have larger errors?</h4><p class="small">We split the book image’s valid pixels into five equal groups by step 4 uncertainty. Select a quintile to highlight it on both maps.</p>
 <div class="split" id="rankLesson"><div class="rankMaps"><div id="rankTabs" class="seg mobile"></div><div class="duo"><figure><canvas id="rankMask"></canvas><small>U rank · Q1 to Q5</small></figure><figure><canvas id="rankError"></canvas><small>EPE · Yellow ≥ 1 px</small></figure></div></div><div class="rankData"><div class="seg" id="rankUnit"></div><div id="rankBars"></div><p class="small" id="rankRead"></p><div id="rankStatus" role="status"></div></div></div>
-<h4>03   Does the pattern hold across 44 new images?</h4>
+<h4>02   Does the pattern hold across 44 new images?</h4>
 <p>Spearman’s ρ compares pixel rankings by U and EPE within each image. A positive ρ means higher U tends to coincide with larger errors.</p>
 <div id="trend"></div><p class="small">Shading shows the 95% bootstrap interval for mean ρ. Select a step to explore the distribution.</p>
 <div id="uSteps" class="steps"></div><details open><summary>Correlation by image and error by quintile</summary>
 <div id="rho"></div><div class="between"><select id="uCase" aria-label="Choose an image or group"></select><div class="seg" id="uMetric"></div></div><div id="qChart"></div><p id="uNote"></p>
 </details><p>At step 4, mean ρ is slightly negative. Across all 44 images, mean EPE is 0.0934 px higher in Q5 than in Q1, though only 15 images show this pattern.</p>
-<details open><summary>How the quintiles are calculated</summary>
+<details><summary>How the quintiles are calculated</summary>
 <p>For each image and step, we rank valid pixels by U, split ties proportionally and assign 31,232 pixels to each quintile. Images receive equal weight. At step 4, the share of errors above 1 px is higher in Q5 than in Q1 for eight images and equal for the other 36.</p></details>
 <p class="uConclusion">From step 2 to step 4, U fell while EPE rose at <strong>27.13%</strong> of valid pixels on average across the 44 new images. U alone is an unreliable stopping rule here.</p></div>
-<div class="takeaway">Mean EPE fell on 24 images and rose on 26.</div>
-<p class="caption">Steps 2 and 4 · All 50 image pairs with a 24 px shift and no border trim</p>
-<div id="extended" class="panel">
-<div class="panelhead"><h3>What happens beyond 4 updates — and why do scenes drift?</h3><span class="tag">Steps 0–12 · Same Spring-S weights</span></div>
-<p class="small">SEA-RAFT-S is trained with 4 updates. Running the same checkpoint out to 12 updates tests whether extra iterations recover drifting scenes or push the recurrent state past its training horizon.</p>
-<h4>01   Steps 0 to 12 across 50 images</h4>
-<div class="between extBar"><div class="seg" id="extSeries"></div><label><input type="checkbox" id="extZero"> Include initial estimate (step 0)</label></div>
-<div class="split plotPair"><figure><figcaption id="extCurveTitle">Mean EPE across updates (px)</figcaption><div id="extCurve"></div></figure><figure><figcaption>Optimal step (argmin EPE) · All 50 images</figcaption><div id="extHist"></div></figure></div>
-<p id="extRead" class="num"></p>
-<p class="small">Across all 50 images, 47/50 reach minimum EPE within steps 1–5 (19 at step 2); from step 4 to step 12, 48/50 worsen (43/43 excluding Moon). On RTX 3050 (original 6 images, 30 runs/setting), median latency rises from 71.34 ms (step 2) and 91.29 ms (step 4) to 129.16 ms (step 8) and 166.47 ms (step 12), while 44-image mean ρ(U, EPE) deepens from −0.092 to −0.163.</p>
-<div class="rule"></div>
-<h4>02   Where do errors concentrate? Texture and drift diagnosis</h4>
-<div class="between extBar"><div class="seg" id="diagMode"></div><span class="small">Frame A gradient quartiles · Valid 488 × 320 region</span></div>
-<div class="split diagGrid"><div id="diagChart"></div><div><p id="diagRead"></p><div id="diagTable" class="scroll"></div></div></div>
-<p class="small">Flat pixels have gradient magnitude &lt; 5 (grayscale 0–255). Across all 50 images, flat-area fraction correlates negatively with ΔEPE (Spearman ρ = −0.435; −0.400 excluding Moon): densely textured scenes drift more after step 2 than scenes with large flat backgrounds.</p>
-</div>
 <div id="realCheck" class="panel">
 <div class="panelhead"><h3>Do synthetic shifts match real non-rigid motion?</h3><span class="tag">Middlebury GT · 8 scenes · Native resolution</span></div>
 <p>To check whether our findings are specific to uniform synthetic shifts, we ran the exact same Spring-S checkpoint on all 8 public Middlebury ground-truth pairs featuring 3D parallax, multi-object motion, and occlusions.</p>
@@ -259,6 +257,8 @@
 <p class="uConclusion"><strong>Where they diverge:</strong> on real multi-motion scenes with occlusions, the trained 4-update schedule helps on <strong>7/8</strong> scenes and U stays positively correlated on occluded/large-motion pairs (Hydrangea +0.468, Urban2 +0.384, Grove3 +0.358). <strong>Where they agree:</strong> pushing past 4 updates still causes drift on <strong>6/8</strong> scenes by step 12, U turns negative on smoother scenes (Dimetrodon −0.192, RubberWhale −0.081), and <strong>21.51%</strong> of valid pixels still show lower U with higher EPE from step 2 to 4.</p>
 <p class="small">Native resolution with SEA-RAFT’s built-in padding; unknown .flo ground-truth pixels (|u|, |v| ≥ 10⁹) are excluded. Ground truth from Baker et al., IJCV 2011 (Middlebury Optical Flow Benchmark).</p>
 </div>
+<div class="takeaway">Synthetic shifts split 24 vs. 26; real non-rigid motion favors step 4 (7/8), yet step 12 drifts on both.</div>
+<p class="caption">50 GrabCut +24 px pairs · 8 Middlebury real/3D ground-truth pairs · SEA-RAFT-S (Spring checkpoint)</p>
 <div id="video" class="subhead"><div class="eyebrow"><span>07</span>Video</div><h2>The experiments in 55 seconds</h2>
 <video aria-label="SEA-RAFT experiment video with English captions" controls muted playsinline preload="none" data-poster="assets/poster.webp" src="assets/experiments.mp4"></video>
 <p id="movieError" role="status"></p><div class="movieTools"><div id="chapters" class="row"></div><button id="revisit" class="quiet">Open this experiment ↑</button></div><p id="sub" class="srOnly" aria-live="polite"></p><details><summary>Video captions</summary><ol id="transcript"></ol></details></div></section>

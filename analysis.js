@@ -1,5 +1,5 @@
 'use strict';
-buttons('uLayers',['Uncertainty U','Error'],0,i=>document.querySelector('.counter .duo').classList.toggle('showError',!!i));
+$('uToLab').onclick=()=>{saveBack($('uToLab'),'uncertainty analysis');goStep(1);lab.layer='u';renderLab();jump('compare')};
 const openStats=near('stats',async()=>{
 let data,ext;
  try{[data,ext]=await Promise.all([loadNumbers(),script('assets/extended.js').then(()=>window.EXTENDED)]);statusBox('stats','')}catch(e){statusBox('stats','Could not load statistics',()=>location.reload());return}
@@ -293,6 +293,7 @@ if(ext){
   s+=txt(212,212,'Best step per image (0–12)',M,12);
   $('extHist').innerHTML='<svg viewBox="0 0 400 222">'+s+'</svg>';
  }
+ buttons('extTab',['Steps 0–12','Texture & drift'],0,i=>{$('extPane0').hidden=!!i;$('extPane1').hidden=!i});
  buttons('extSeries',extOpts.map(o=>o.label),0,i=>{extIdx=i;drawExtCurve()});
  $('extZero').onchange=drawExtCurve;
  drawExtCurve();drawExtHist();
