@@ -5,7 +5,7 @@ An interactive, self-contained project page for **SEA-RAFT: Simple, Efficient, A
 **Original Paper:** [SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf)  
 **Authors:** [Yihan Wang](https://memoryslices.github.io/), [Lahav Lipson](https://www.lahavlipson.com/), [Jia Deng](https://www.cs.princeton.edu/~jiadeng/) · Princeton University (ECCV 2024)
 
-[Paper PDF (ECVA)](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf) · [Springer DOI](https://doi.org/10.1007/978-3-031-72667-5_3) · [Official Code](https://github.com/princeton-vl/SEA-RAFT) · [Spring-S Weights](https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main) · [Local Page (`index.html`)](./index.html)
+[**Live Project Page**](https://zhcung.github.io/SEA-RAFT-Page/) · [Paper PDF (ECVA)](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf) · [Springer DOI](https://doi.org/10.1007/978-3-031-72667-5_3) · [Official Code](https://github.com/princeton-vl/SEA-RAFT) · [Spring-S Weights](https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main) · [Local Page (`index.html`)](./index.html)
 
 > **Disclaimer:** This is an independent course project page created for visualization, supplementary experiments, and academic review. It is not the official authors' webpage.
 
