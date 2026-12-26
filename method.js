@@ -162,26 +162,69 @@ function stepName(i){return i?'Step '+i:'Initial'}
  $('abName').textContent=label+' · '+sign(v-.187,3)+' px';$('abExplain').textContent=note;
  }
  buttons('abChart',variants.map(([label,v])=>'<span>'+label+'</span><i><b style="left:'+((v-.187)/.07*50+50)+'%;background:'+(v<.187?G:v>.187?O:M)+'"></b></i><span>'+fix(v,3)+'　'+sign(v-.187,3)+'</span>'),3,ab);ab(3);
- let selectedModel=0;
- function bench(i){
- const vals=i?[4.64,4.30]:[2.86,2.60],times=[70.96,108],min=i?4:2.4,max=i?5:3,
- X=t=>56+(t-60)*6,Y=v=>220-(v-min)*180/(max-min);
- let art=txt(12,20,i?'KITTI Fl-all / % ↓':'Sintel Final / px ↓',K,16,'start');
- for(let j=0;j<=(i?5:6);j++){
-  const v=min+j*(i?.2:.1),y=Y(v);art+=path('M56 '+y+'H416')+txt(45,y+5,fix(v,1),M,15,'end')
+ const sota=[
+  {name:'SEA-RAFT (M)',short:'M',ms:70.96,clean:1.44,final:2.86,kitti:4.64,ours:1,note:'4 updates · TartanAir pretraining. 2.0× faster than RAFT with equal Sintel Final EPE and lower KITTI Fl-all (4.64% vs. 5.10%).'},
+  {name:'SEA-RAFT (L)',short:'L',ms:108.0,clean:1.31,final:2.60,kitti:4.30,ours:2,note:'12 updates (same weights as M). Adds 37.04 ms (+52.2%) to cut Sintel Final by 0.26 px and KITTI Fl-all to 4.30% — beating every baseline shown on KITTI.'},
+  {name:'RAFT',short:'RAFT',ms:140.7,clean:1.61,final:2.86,kitti:5.10,sMark:'⋆',note:'Warm-start on Sintel (24/32 updates). SEA-RAFT(M) matches its Sintel Final EPE at half the latency; SEA-RAFT(L) outperforms it on all three metrics while still faster.'},
+  {name:'GMA',short:'GMA',ms:183.3,clean:1.39,final:2.47,kitti:5.15,sMark:'⋆',note:'Warm-start on Sintel. Lower Sintel Final EPE than SEA-RAFT(L) (2.47 vs. 2.60), but 1.7× slower and higher KITTI outlier rate (5.15% vs. 4.30%).'},
+  {name:'RPKNet',short:'RPKNet',ms:183.3,clean:1.31,final:2.65,kitti:4.64,note:'Matches SEA-RAFT(L) on Sintel Clean (1.31) and SEA-RAFT(M) on KITTI (4.64%), but runs 1.7× slower than L and 2.6× slower than M.'},
+  {name:'GMFlow+',short:'GMFlow+',ms:249.6,clean:1.03,final:2.37,kitti:4.49,note:'Strong Sintel accuracy (1.03 Clean / 2.37 Final) at 2.3× the latency of SEA-RAFT(L), while still slightly higher on KITTI Fl-all (4.49% vs. 4.30%).'},
+  {name:'SKFlow',short:'SKFlow',ms:331.9,clean:1.28,final:2.23,kitti:4.85,sMark:'⋆',note:'Warm-start on Sintel. Lower Sintel Final EPE (2.23) at 3.1× the latency of SEA-RAFT(L), with higher KITTI Fl-all (4.85% vs. 4.30%).'},
+  {name:'FlowFormer++',short:'FF++',ms:373.4,clean:1.07,final:1.94,kitti:4.52,kMark:'†',note:'Extra YouTube-VOS data and KITTI tiling. Best Sintel Final (1.94) at 3.5× the latency of SEA-RAFT(L), while SEA-RAFT(L) still leads on KITTI Fl-all (4.30% vs. 4.52%†).'}
+ ];
+ const metrics=[
+  {key:'final',label:'Sintel Final / px ↓',zoomMin:2.4,zoomMax:3.0,zoomStep:.1,sotaMin:1.8,sotaMax:3.0,sotaStep:.2,
+   below:[0,1,0,1,0,0,0,0]},
+  {key:'kitti',label:'KITTI Fl-all / % ↓',zoomMin:4.0,zoomMax:5.0,zoomStep:.2,sotaMin:4.0,sotaMax:5.4,sotaStep:.2,
+   below:[0,1,1,0,1,1,0,1]},
+  {key:'clean',label:'Sintel Clean / px ↓',zoomMin:1.2,zoomMax:1.6,zoomStep:.1,sotaMin:.9,sotaMax:1.7,sotaStep:.2,
+   below:[0,1,0,0,1,0,0,1]}
+ ];
+ let benchMetric=0,benchScope=0,selectedModel=0;
+ function bench(){
+  const m=metrics[benchMetric],zoom=benchScope===1;
+  const rows=zoom?sota.slice(0,2):sota;
+  if(selectedModel>=rows.length)selectedModel=0;
+  const min=zoom?m.zoomMin:m.sotaMin,max=zoom?m.zoomMax:m.sotaMax,step=zoom?m.zoomStep:m.sotaStep;
+  const X=zoom?t=>56+(t-60)*6:t=>56+(t-50)/350*380;
+  const Y=v=>220-(v-min)*180/(max-min);
+  const right=zoom?416:436;
+  let art=txt(12,20,m.label,K,16,'start');
+  if(!zoom)art+=txt(right,20,'Faster & more accurate ↙',M,12,'end');
+  const ticks=Math.round((max-min)/step);
+  for(let j=0;j<=ticks;j++){
+   const v=min+j*step,y=Y(v);art+=path('M56 '+y+'H'+right)+txt(45,y+5,fix(v,1),M,14,'end')
+  }
+  const xTicks=zoom?[60,70,80,90,100,110,120]:[50,100,150,200,250,300,350,400];
+  for(const t of xTicks)art+=txt(X(t),241,t,M,14);
+  art+=txt((56+right)/2,266,'Latency / ms',M,14)+path('M56 40V220H'+right,M);
+  art+=path('M'+X(sota[0].ms)+' '+Y(sota[0][m.key])+'L'+X(sota[1].ms)+' '+Y(sota[1][m.key]),C,2,'none','stroke-dasharray="5 5"');
+  rows.forEach((r,j)=>{
+   const x=X(r.ms),y=Y(r[m.key]),col=r.ours===1?C:r.ours===2?O:'#73849e',rad=r.ours?7:5;
+   const dy=zoom?-14:(m.below[j]?19:-11);
+   const lbl=zoom?(r.short+' · '+fix(r[m.key],2)):(r.ours?r.short+' · '+fix(r[m.key],2):r.short);
+   art+=dot(x,y,rad,col)+txt(x,y+dy,lbl,r.ours?K:M,zoom?16:(r.ours?13:12));
+  });
+  $('ml').innerHTML='<svg viewBox="0 0 '+(zoom?450:464)+' 274">'+art+'</svg>';
+  const fVal=(r,k)=>fix(r[k],2)+(k==='kitti'?'%'+(r.kMark||''):(r.sMark||''));
+  $('mlTable').innerHTML=zoom
+   ?table(['Model','ms','Clean','Final','Fl-all'],[['M · 4 steps','70.96','1.44','2.86','4.64%'],['L · 12 steps','108.0','1.31','2.60','4.30%']])
+   :table(['Method','ms','Clean','Final','Fl-all'],rows.map(r=>[r.ours?'<strong>'+r.name+'</strong>':r.name,r.ms===108?'108.0':fix(r.ms,r.ms<100?2:1),fVal(r,'clean'),fVal(r,'final'),fVal(r,'kitti')]));
+  function pick(k){
+   selectedModel=k;
+   const r=rows[k];
+   $('mlNote').textContent=zoom
+    ?('Eight extra updates add 37.04 ms (+52.2%). '+(benchMetric===1?'KITTI Fl-all drops by 0.34 percentage points (7.3% relative).':benchMetric===2?'Sintel Clean EPE drops by 0.13 px (9.0%).':'Sintel Final EPE drops by 0.26 px (9.1%).'))
+    :(r.name+' ('+(r.ms===108?'108.0':fix(r.ms,r.ms<100?2:1))+' ms): '+r.note);
+   for(let sel of ['#ml circle','#mlTable tbody tr'])$$(sel).forEach((el,j)=>{el.classList.toggle('lit',j===k);el.setAttribute('aria-pressed',j===k)})
+  }
+  for(let sel of ['#ml circle','#mlTable tbody tr'])$$(sel).forEach((p,j)=>{
+   p.setAttribute('role','button');p.setAttribute('tabindex',0);p.setAttribute('aria-label',rows[j].name+' '+rows[j].ms+' ms, '+rows[j][m.key]);
+   p.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();pick(j)}};p.onclick=()=>pick(j);p.onpointerenter=()=>pick(j)
+  });
+  pick(selectedModel)
  }
- for(let t=60;t<=120;t+=10)art+=txt(X(t),241,t,M,15);
- art+=txt(236,266,'Latency / ms',M,15)+path('M56 40V220H416',M)+path('M'+X(times[0])+' '+Y(vals[0])+'L'+X(times[1])+' '+Y(vals[1]),C,2,'none','stroke-dasharray="5 5"');
- vals.forEach((v,j)=>{let x=X(times[j]),y=Y(v);art+=dot(x,y,7,j?O:C)+txt(x,y-14,(j?'L · ':'M · ')+fix(v,2),K,17)});
- $('ml').innerHTML='<svg viewBox="0 0 450 274">'+art+'</svg>';
- $('mlNote').textContent='Eight extra updates add 37.04 ms (52.2%). '+(i?'The KITTI outlier rate drops by 0.34 percentage points (7.3% relative).':'Sintel Final EPE drops by 0.26 px (9.1%).');
- $('mlTable').innerHTML=table(['Model','Latency / ms','Final / px','Fl-all'],[['M · 4 steps','70.96','2.86','4.64%'],['L · 12 steps','108.0','2.60','4.30%']]);
- function pick(k){selectedModel=k;for(let sel of ['#ml circle','#mlTable tbody tr'])$$(sel).forEach((el,j)=>{el.classList.toggle('lit',j===k);el.setAttribute('aria-pressed',j===k)})}
- for(let sel of ['#ml circle','#mlTable tbody tr'])$$(sel).forEach((p,j)=>{
-  p.setAttribute('role','button');p.setAttribute('tabindex',0);p.setAttribute('aria-label',(j?'L':'M')+' '+times[j]+' ms, '+vals[j]);
-  p.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();pick(j)}};p.onclick=()=>pick(j);p.onpointerenter=()=>pick(j)
- });
- pick(selectedModel)
- }
- buttons('bench',['Sintel Final','KITTI Fl-all'],0,bench);bench(0)
+ buttons('benchScope',['vs. Prior SOTA','M vs. L zoom'],0,i=>{benchScope=i;selectedModel=0;bench()});
+ buttons('bench',['Sintel Final','KITTI Fl-all','Sintel Clean'],0,i=>{benchMetric=i;bench()});
+ bench()
 }

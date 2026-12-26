@@ -185,15 +185,15 @@
 <p class="intro">Compare models within each table. Training and evaluation protocols vary.</p>
 <div class="panel"><div class="panelhead"><h3>Which changes reduce error?</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=13">Table 4 ↗</a></div>
 <div class="feature"><div><div class="abHead small"><span>Setting</span><span>vs. baseline</span><span>EPE / Δ</span></div><div id="abChart"></div></div><aside><h3 id="abName"></h3><p id="abExplain"></p></aside></div><p class="small">SEA-RAFT-S · Spring validation sequences 0045 and 0047. Δ is the change in EPE relative to the baseline without TartanAir. The effects are not additive.</p></div>
-<div class="panel"><div class="panelhead"><h3>Same weights, eight more updates</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=12">Table 3 ↗</a></div>
+<div class="panel"><div class="panelhead"><h3>Accuracy vs. latency on Sintel and KITTI</h3><div class="row"><div class="seg" id="benchScope"></div><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=12">Table 3 ↗</a></div></div>
 <div class="split benchmark"><div><div class="seg" id="bench"></div><div id="ml"></div></div>
 <div><p id="mlNote"></p>
-<div id="mlTable"></div>
-<p class="small">RTX 3090 · 960 × 540 · Batch size 1. M and L share a ResNet-34 backbone. Updates take 18.5 ms for M and 55.5 ms for L. <a href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=14">Table 5 ↗</a></p>
+<div id="mlTable" class="scroll"></div>
+<p class="small">RTX 3090 · 960 × 540 · Batch size 1. ⋆ Warm-start on Sintel. † Tiling on KITTI. SEA-RAFT M (4 steps) and L (12 steps) share a ResNet-34 backbone; updates take 18.5 ms for M and 55.5 ms for L. <a href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=14">Table 5 ↗</a></p>
 </div></div></div>
 <div class="panel split paperNotes">
 <div><div class="panelhead"><h3>Spring test set</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=10">Table 1 ↗</a></div>
-<table><thead><tr><th>Fine-tuned</th><th>EPE ↓</th><th>1px ↓</th></tr></thead><tbody><tr><td>SEA-RAFT-S</td><td>0.377 px</td><td>3.904%</td></tr><tr><td>SEA-RAFT-M</td><td>0.363 px</td><td>3.686%</td></tr></tbody></table><p class="small">1px is the percentage of pixels with EPE above 1 px. The abstract reverses the two metrics. Values here follow Table 1 and the <a href="https://www.spring-benchmark.org/132/">Spring leaderboard ↗</a>.</p></div>
+<table><thead><tr><th>Method</th><th>Fine-tuned</th><th>EPE ↓</th><th>1px ↓</th></tr></thead><tbody><tr class="oursRow"><td>SEA-RAFT-M</td><td>Yes</td><td>0.363 px</td><td>3.686%</td></tr><tr class="oursRow"><td>SEA-RAFT-S</td><td>Yes</td><td>0.377 px</td><td>3.904%</td></tr><tr><td>Win-Win</td><td>Yes</td><td>0.475 px</td><td>5.371%</td></tr><tr><td>CroCoFlow</td><td>Yes</td><td>0.498 px</td><td>4.565%</td></tr><tr><td>RAFT</td><td>No</td><td>1.476* px</td><td>6.790%*</td></tr></tbody></table><p class="small">1px is the percentage of pixels with EPE above 1 px (* submitted by Spring team). The paper abstract reverses EPE and 1px; values here follow Table 1 and the <a href="https://www.spring-benchmark.org/132/">Spring leaderboard ↗</a>.</p></div>
 <div><div class="panelhead"><h3>Does TartanAir pretraining help?</h3></div><p>On the Sintel training set, pretraining SEA-RAFT-S on TartanAir before FlyingChairs and FlyingThings3D reduces Final EPE from 4.32 to 3.74 px. Clean EPE stays at 1.27 px.</p>
 <p>The Spring test scores and the synthetic shifts below use different data and evaluation protocols.</p></div></div>
 </div></section>
@@ -236,6 +236,29 @@
 <p class="uConclusion">From step 2 to step 4, U fell while EPE rose at <strong>27.13%</strong> of valid pixels on average across the 44 new images. U alone is an unreliable stopping rule here.</p></div>
 <div class="takeaway">Mean EPE fell on 24 images and rose on 26.</div>
 <p class="caption">Steps 2 and 4 · All 50 image pairs with a 24 px shift and no border trim</p>
+<div id="extended" class="panel">
+<div class="panelhead"><h3>What happens beyond 4 updates — and why do scenes drift?</h3><span class="tag">Steps 0–12 · Same Spring-S weights</span></div>
+<p class="small">SEA-RAFT-S is trained with 4 updates. Running the same checkpoint out to 12 updates tests whether extra iterations recover drifting scenes or push the recurrent state past its training horizon.</p>
+<h4>01   Steps 0 to 12 across 50 images</h4>
+<div class="between extBar"><div class="seg" id="extSeries"></div><label><input type="checkbox" id="extZero"> Include initial estimate (step 0)</label></div>
+<div class="split plotPair"><figure><figcaption id="extCurveTitle">Mean EPE across updates (px)</figcaption><div id="extCurve"></div></figure><figure><figcaption>Optimal step (argmin EPE) · All 50 images</figcaption><div id="extHist"></div></figure></div>
+<p id="extRead" class="num"></p>
+<p class="small">Across all 50 images, 47/50 reach minimum EPE within steps 1–5 (19 at step 2); from step 4 to step 12, 48/50 worsen (43/43 excluding Moon). On RTX 3050 (original 6 images, 30 runs/setting), median latency rises from 71.34 ms (step 2) and 91.29 ms (step 4) to 129.16 ms (step 8) and 166.47 ms (step 12), while 44-image mean ρ(U, EPE) deepens from −0.092 to −0.163.</p>
+<div class="rule"></div>
+<h4>02   Where do errors concentrate? Texture and drift diagnosis</h4>
+<div class="between extBar"><div class="seg" id="diagMode"></div><span class="small">Frame A gradient quartiles · Valid 488 × 320 region</span></div>
+<div class="split diagGrid"><div id="diagChart"></div><div><p id="diagRead"></p><div id="diagTable" class="scroll"></div></div></div>
+<p class="small">Flat pixels have gradient magnitude &lt; 5 (grayscale 0–255). Across all 50 images, flat-area fraction correlates negatively with ΔEPE (Spearman ρ = −0.435; −0.400 excluding Moon): densely textured scenes drift more after step 2 than scenes with large flat backgrounds.</p>
+</div>
+<div id="realCheck" class="panel">
+<div class="panelhead"><h3>Do synthetic shifts match real non-rigid motion?</h3><span class="tag">Middlebury GT · 8 scenes · Native resolution</span></div>
+<p>To check whether our findings are specific to uniform synthetic shifts, we ran the exact same Spring-S checkpoint on all 8 public Middlebury ground-truth pairs featuring 3D parallax, multi-object motion, and occlusions.</p>
+<div id="mbCompare" class="metrics mbMetrics"></div>
+<div class="between extBar"><div class="seg" id="mbMetric"></div><span class="small">Select any scene to inspect its breakdown</span></div>
+<div class="split mbGrid"><div id="mbChart"></div><div><p id="mbRead"></p><div id="mbTable" class="scroll"></div></div></div>
+<p class="uConclusion"><strong>Where they diverge:</strong> on real multi-motion scenes with occlusions, the trained 4-update schedule helps on <strong>7/8</strong> scenes and U stays positively correlated on occluded/large-motion pairs (Hydrangea +0.468, Urban2 +0.384, Grove3 +0.358). <strong>Where they agree:</strong> pushing past 4 updates still causes drift on <strong>6/8</strong> scenes by step 12, U turns negative on smoother scenes (Dimetrodon −0.192, RubberWhale −0.081), and <strong>21.51%</strong> of valid pixels still show lower U with higher EPE from step 2 to 4.</p>
+<p class="small">Native resolution with SEA-RAFT’s built-in padding; unknown .flo ground-truth pixels (|u|, |v| ≥ 10⁹) are excluded. Ground truth from Baker et al., IJCV 2011 (Middlebury Optical Flow Benchmark).</p>
+</div>
 <div id="video" class="subhead"><div class="eyebrow"><span>07</span>Video</div><h2>The experiments in 55 seconds</h2>
 <video aria-label="SEA-RAFT experiment video with English captions" controls muted playsinline preload="none" data-poster="assets/poster.webp" src="assets/experiments.mp4"></video>
 <p id="movieError" role="status"></p><div class="movieTools"><div id="chapters" class="row"></div><button id="revisit" class="quiet">Open this experiment ↑</button></div><p id="sub" class="srOnly" aria-live="polite"></p><details><summary>Video captions</summary><ol id="transcript"></ol></details></div></section>
@@ -246,7 +269,7 @@
 <div class="actions"><a class="primary" download href="assets/measurements.zip"><i data-i="download"></i>Data ZIP</a><a download href="assets/experiment-code.zip">Scripts ZIP</a><a href="https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main">Model weights ↗</a><a href="assets/experiments.mp4" download>Video MP4</a></div>
 <details><summary>Setup and credits</summary>
 <p>To run the scripts, download the original images, weights and <a href="https://github.com/princeton-vl/SEA-RAFT">SEA-RAFT code ↗</a>. The data archive includes errors and timings.</p>
-<p><a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75">Princeton Vision & Learning Lab · SEA-RAFT</a> provided the model and the dog image pair. We generated shifts from 50 GrabCut images and evaluated the moving bear separately. Image rights remain with their owners. <a href="assets/LICENSE.txt">Code license</a></p>
+<p><a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75">Princeton Vision & Learning Lab · SEA-RAFT</a> provided the model and the dog image pair. We generated synthetic shifts from 50 GrabCut images (with the moving bear evaluated separately) and ran an additional non-rigid control on the 8 public Middlebury ground-truth pairs (Baker et al., IJCV 2011). Image rights remain with their owners. <a href="assets/LICENSE.txt">Code license</a></p>
 <p class="small">Windows · RTX 3050 Laptop 4 GB · PyTorch 2.6.0+cu118 · FP32 · TF32 off · Batch size 1</p>
 <p class="small">Dog image pair · Four updates · Six warm-up runs and 30 timed runs with CUDA synchronization. Timings exclude file access and data loading. Peak memory refers to GPU memory allocated by PyTorch.</p>
 <table><tr><th>Width × height</th><th>Median (ms)</th><th>P90 (ms)</th><th>Peak (MiB)</th></tr><tr><td>512 × 288</td><td>87.20</td><td>88.78</td><td>140.63</td></tr><tr><td>768 × 432</td><td>189.25</td><td>192.27</td><td>328.95</td></tr></table>

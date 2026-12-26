@@ -633,8 +633,12 @@ header,#overview{--blue:#1756a9;--ink:#172331;--line:#dee4ef;color:var(--ink);li
 .ruler span{position:absolute;left:50%;height:36px;top:0;border-left:2px solid var(--ink);pointer-events:none}
 #residual{accent-color:#c75722;margin:0;height:36px;background:transparent}
 .geoLine{max-width:640px;padding:14px;background:var(--ice);border-radius:12px;margin:12px 0 24px;font-size:15px}
-#ml circle.lit{stroke:#152a51;stroke-width:2px}
+#ml circle.lit{stroke:#152a51;stroke-width:2.5px}
 #mlTable tr{cursor:pointer}
+#mlTable td,#mlTable th{padding:7px 8px;font-size:13.5px}
+#mlTable tbody tr.lit td{background:#e7f0ff;color:var(--blue);font-weight:600}
+.oursRow td{font-weight:600;color:var(--blue);background:#f4f8ff}
+#ml svg text{paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round}
 /* Reserve the image slots before jumping past the expanded plots. */
 .counter .duo img,.moonPair img,#rankLesson canvas{aspect-ratio:8/5}
 #rankRead{min-height:3.6em}
@@ -662,6 +666,20 @@ select:disabled:hover{border-color:#d6ddeb;color:var(--muted);background:#f3f5fa
 .rhoKey .pos{background:#3158bc}
 .rhoKey .neg{background:#bd5126}
 #rhoPicked{color:var(--blue);font-weight:600}
+#extended h4{margin:26px 0 12px;color:var(--blue);font-size:18px}
+.extBar{margin:14px 0 18px}
+#extRead{color:var(--blue);font-size:15px;margin:14px 0 10px}
+.diagGrid{align-items:start;gap:4%;grid-template-columns:0.94fr 1.18fr}
+.mbGrid{align-items:start;gap:4%;grid-template-columns:0.98fr 1.14fr}
+#diagRead,#mbRead{font-size:14.5px;margin:0 0 14px;color:var(--ink);text-align:left;min-height:3.2em}
+#diagTable table,#mbTable table{margin:0;font-size:13px}
+#diagTable td,#diagTable th,#mbTable td,#mbTable th{padding:7px 6px}
+.mbMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0 18px}
+.mbMetrics>div{padding-top:10px;border-top:1px solid var(--line)}
+.mbMetrics strong{font-size:clamp(20px,1.9vw,26px);letter-spacing:-.03em}
+.mbMetrics strong small{display:block;font:500 12px/1.4 var(--mono);color:var(--muted);letter-spacing:0;margin-top:2px}
+#mbTable tbody tr.lit td{background:#e7f0ff;color:var(--blue);font-weight:600}
+#extended svg text,#realCheck svg text{paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round}
 #rankRead{min-height:56px}
 #rankTabs{margin-bottom:10px}
 #uncertainty h4{margin-bottom:12px;color:var(--blue)}
@@ -806,12 +824,11 @@ select:disabled:hover{border-color:#d6ddeb;color:var(--muted);background:#f3f5fa
  .trainingPlan{margin-top:42px}
  #paper .feature+.small,.timingNote{margin-top:20px}
  .benchmark{align-items:start}
- #mlNote{min-height:3.6em;margin-bottom:18px}
+ #mlNote{min-height:4.2em;margin-bottom:14px;font-size:15px}
  #paper .benchmark>div+div{display:flex;flex-direction:column;align-self:stretch}
  #paper .benchmark .small{margin-top:12px}
- #mlTable td,#mlTable th{padding-block:15px}
  #patterns{margin-top:0}
- #mlTable table{margin-top:0}
+ #mlTable table{margin-top:0;margin-bottom:4px}
  #summaryGrid .metrics{margin:0}
  #loo .split{align-items:start}
  #selectedImage .moonPair{gap:14px}

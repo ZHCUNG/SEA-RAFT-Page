@@ -15,9 +15,10 @@ SEA-RAFT predicts optical flow through an initial estimate followed by iterative
 
 Key highlights on the page:
 - **Interactive flow & pixel probes:** Inspect per-pixel trajectories across all five predictions (initial estimate + steps 1–4), compare error maps side by side or with a swipe divider, and zoom/pan into fine details.
-- **Controlled ground-truth experiments (50 images):** On 50 GrabCut paired-crop images with a known 24 px rightward shift, step 2 → step 4 mean endpoint error (EPE) **fell on 24 images and rose on 26** (e.g., book cover `0.1560 → 0.4792 px` vs. scissors `0.0359 → 0.0204 px`).
-- **Method & training schematics:** Interactive SEA-RAFT vs. RAFT architecture comparison, four-level correlation lookup explorer, Mixture of Laplace (MoL) loss slider lab, rigid-flow camera parallax demo, and paper benchmark charts (Tables 1, 3, and 4).
-- **Latency & uncertainty analysis:** Median inference time rose by **22.34 ms** (`81.92 → 104.26 ms`) from step 2 to step 4 on the 6 timed images (RTX 3050 Laptop GPU, 512 × 320, FP32), and uncertainty score `U` fell while EPE rose at **27.13%** of valid pixels on average across the 44 new images.
+- **Controlled ground-truth experiments (50 images):** On 50 GrabCut paired-crop images with a known 24 px rightward shift, step 2 → step 4 mean endpoint error (EPE) **fell on 24 images and rose on 26** (e.g., book cover `0.1560 → 0.4792 px` vs. scissors `0.0359 → 0.0204 px`). Pushing `Spring-S` past its 4-update training horizon to **step 12** worsens **48/50** images, and gradient-quartile diagnostics show high-texture regions drift more than flat regions on the 49 non-Moon images (`0.1940` vs. `0.1603 px` at step 4; `0.7454` vs. `0.2056 px` on Book).
+- **Real non-rigid optical flow control (8 Middlebury GT pairs):** On the 8 public Middlebury ground-truth scenes (`3D parallax`, multi-object motion, occlusions), the trained 4-update schedule helps **7/8** scenes from step 2 → 4 and `U` retains positive rank correlation (`+0.168` mean, up to `+0.468` on `Hydrangea`), whereas pushing to step 12 still drifts on **6/8** scenes and `21.51%` of pixels show lower `U` with higher EPE.
+- **Method & paper benchmarks:** Interactive SEA-RAFT vs. RAFT architecture comparison, four-level correlation lookup explorer, Mixture of Laplace (MoL) loss slider lab, rigid-flow camera parallax demo, plus paper SOTA speed–accuracy plots against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ (Tables 1, 3, and 4).
+- **Latency & uncertainty analysis:** Median inference time scales from `81.92 ms` (step 2) to `104.26 ms` (step 4) in the original 6-image timing block (and reaches `166.47 ms` at step 12 in the extended 2/4/8/12 timing block on RTX 3050 Laptop GPU, 512 × 320, FP32); on the 44 new GrabCut images, `U` falls while EPE rises at **27.13%** of valid pixels.
 - **55-second captioned walkthrough video:** Eight chaptered segments linked directly back to the corresponding interactive experiments.
 
 ## Quick Start
@@ -43,9 +44,9 @@ No build step or frontend package installation is required—the page uses vanil
 3. **Method & Training (`#method`, `#training`)**  
    Toggle between SEA-RAFT and RAFT in a single architecture diagram while the book cover figure marks each model's first lookup location (and SEA-RAFT training supervision along the bottom). Step through three candidate patches and four-level correlation windows, vary the Mixture of Laplace (MoL) residual/weight/scale parameters, and drag the rigid-flow camera demo.
 4. **Paper Results (`#paper`)**  
-   Interactive charts and summaries covering the ablation study (Table 4), M/L accuracy-vs-speed trade-off (Table 3 & Table 5), Spring test set results (Table 1 & [Spring leaderboard](https://www.spring-benchmark.org/132/)), and TartanAir pretraining gains on Sintel.
+   Interactive charts and summaries covering the ablation study (Table 4), Sintel/KITTI accuracy-vs-latency comparisons against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ with an `M vs. L zoom` view (Table 3 & Table 5), Spring test set baselines (Table 1 & [Spring leaderboard](https://www.spring-benchmark.org/132/)), and TartanAir pretraining gains on Sintel.
 5. **Further Analysis (`#stats`)**  
-   Tile grids and a sortable per-image table across all 50 paired-crop images, leave-one-out sensitivity checks, shift-size comparisons (original 6 images), inference latency benchmarks, and within-image / cross-image uncertainty `U` analyses (quintiles and Spearman's ρ).
+   Tile grids and a sortable per-image table across all 50 paired-crop images, leave-one-out sensitivity checks, shift-size comparisons (original 6 images), inference latency benchmarks, within-image / cross-image uncertainty `U` analyses, **extended 0–12 iteration trajectories & texture/drift diagnostics (`#extended`)**, and the **8-scene Middlebury non-rigid ground-truth control (`#realCheck`)**.
 6. **55-Second Experiment Video (`#video`)**  
    Eight chaptered segments. At 34 s the scissors view uses the unified 0–1 px error scale, switching to the 0–0.10 px detail scale at 36 s. Pause and click **Open this experiment** to jump straight to the corresponding section, then use the floating return button to restore playback position.
 7. **Reproduction & Resources (`#resources`)**  
@@ -104,4 +105,5 @@ If you reference SEA-RAFT, please cite the original ECCV 2024 paper:
 
 - Model, upstream implementation ([`princeton-vl/SEA-RAFT`](https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75)), and dog image pair: **Princeton Vision & Learning Lab**. Upstream code license (BSD 3-Clause) is included in [assets/LICENSE.txt](./assets/LICENSE.txt).
 - Synthetic shift evaluations use 50 GrabCut images (with the moving bear evaluated separately); image rights remain with their respective owners.
+- Non-rigid ground-truth control uses the 8 public two-frame optical flow pairs from the **Middlebury Optical Flow Benchmark** (S. Baker, D. Scharstein, J. P. Lewis, S. Roth, M. J. Black, and R. Szeliski, *A Database and Evaluation Methodology for Optical Flow*, IJCV 2011); only aggregated numeric results are stored in `assets/extended.js`.
 - **Public release notice:** Verify usage and attribution terms for the authors' sample images, GrabCut images, and derived visual assets before public distribution.
