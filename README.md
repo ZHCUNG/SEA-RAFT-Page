@@ -1,33 +1,54 @@
 # SEA-RAFT · One Pixel, Five Predictions
 
-直接打开 [index.html](./index.html) 即可离线浏览英文页面。整个 SEA-RAFT-Page 目录可以独立复制，请保留资源文件的相对位置。原论文、作者主页、上游代码和权重链接需要联网。页面用于本地课程评阅。
+An interactive, self-contained project page for **SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow** (ECCV 2024, Princeton University).
 
-## 页面导览
+Open [index.html](./index.html) directly in a desktop browser for offline viewing, or host the repository root directly on GitHub Pages. Keep the relative structure of `assets/` intact when copying or deploying the directory. External links to the [original paper](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf), author homepages, [upstream repository](https://github.com/princeton-vl/SEA-RAFT), and [pretrained weights](https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main) require an internet connection.
 
-[当前页面](./index.html) · [页面设计方案](../第三阶段-SEA-RAFT设计/SEA-RAFT-第三版页面设计方案.md)
+> **Note:** This is an independent course project page created for academic review and visualization, not the official authors' webpage.
 
-1. 首屏展示论文标题、作者和简介。点击「Try the flow demo」进入双帧演示。选择像素，切换轮次或播放，默认展开的坐标图和表格会同步标出当前预测。
-2. Interactive lab 将书封和剪刀的第 2、4 轮平均误差与交互实验放在一起。选择上方图片切换样本，再点书封中心、左上角、剪刀铆钉或图中其他位置。五轮明细表标出所选两轮，下方并排显示两轮和五轮的终点图，再往下是裁剪与玩偶位移演示。
-3. 「Explore」可直接选择样本、图层、左右轮次和评价区域，也可拖动分屏或缩放。切回导览会恢复原来的观察位置。
-4. 方法区在同一张架构图中切换 SEA-RAFT 和 RAFT，右侧书封图标出两个模型首次查找的位置。SEA-RAFT 结构图底部显示训练监督。点击书封候选，逐步观察得分、四层窗口和更新。可拖动单方向残差、改变混合权重和尺度，或移动相机。论文 M/L 两种配置的坐标按表 3 的数值绘制。
-5. 统计区用色块展示改善和变差的图像数量，逐图表格按差值排列五轮误差和变化条。选择任一图片后，直接比较原组和暂去该图后的均值，原组统计保持不变。原 6 图提供内区跳转。下方分别查看耗时和 U 的跨轮次、图内、跨图表现。
-6. 55 秒短片有八个章节。34 秒为剪刀统一色尺，36 秒起改用细节尺。暂停后点「Open this experiment」，再通过返回按钮恢复观看位置。
+## Page Walkthrough
 
-## 数据与限制
+1. **Overview & Optical Flow Demo (`#overview`, `#flow`)**  
+   Presents the paper title, authors, and core question. Click **Try the flow demo** to enter the two-frame dog demo, select a pixel, and step through or play all five iterative predictions while the expanded coordinate trajectory plot and table track the active step.
+2. **Interactive Lab (`#lab`)**  
+   Pairs the step 2 vs. step 4 mean endpoint error (EPE) summaries for the book cover and scissors with an interactive pixel-level comparison. Switch samples using the top cards, then inspect the book cover center, top-left corner, scissors pivot, or any other pixel. The five-step table highlights the two selected steps, followed by side-by-side endpoint plots (selected steps vs. all five predictions) and the paired-crop / moving-bear ground-truth demos.
+3. **Explore Mode**  
+   Switch to **Explore** to choose samples, visualization layers, left/right iterations, and evaluation regions (including trimming 32 px per side), or use swipe comparison, zoom, and pan. Switching back to guided mode restores the previous viewing state.
+4. **Method & Paper Results (`#method`, `#paper`)**  
+   Toggle between SEA-RAFT and RAFT within the same architecture diagram while the book cover figure highlights where each model performs its first lookup; the SEA-RAFT view also shows training supervision along the bottom. Click candidate patches on the book cover to step through similarity scores, four-level lookup windows, and flow updates. Interact with the single-axis residual slider, Mixture of Laplace (MoL) mixture weight and scale, and rigid-flow camera motion. Paper comparisons for the M and L configurations are plotted from Table 3 alongside Table 4 ablations and Table 1 Spring test metrics.
+5. **Further Analysis (`#stats`)**  
+   Tile grids summarize how many images improved vs. worsened across the 50 paired-crop images, accompanied by a per-image table ordered by ΔEPE with five-step errors and change bars. Select any image to compare the full group mean against the leave-one-out mean without altering the original statistics; the original 6 images link directly back into the lab. Below are inference latency measurements and uncertainty score `U` analyses across iterations, within images (quintiles and Spearman's ρ), and across images.
+6. **55-Second Experiment Video (`#video`)**  
+   Organized into eight chapters. At 34 s the scissors comparison uses the unified 0–1 px error scale, switching to the 0–0.10 px detail scale at 36 s. Pause and click **Open this experiment** to jump straight to the matching section, then use the floating return button to resume at the same timestamp.
 
-使用既有 Spring-S 权重的离线结果，页面不训练模型、不发起在线推理。小狗只有预测，玩偶前景独立平移 28 px。50 张 GrabCut 底图构造已知右移 24 px 的裁剪实验，原 6 图和月亮可以检查像素，其余 43 张有逐图数值。交互点来自 4 px 网格，整图取原分辨率的有效像素，组均值对底图等权。计时限定原 6 图。合成平移不足以推出自然视频中的统一停止轮次，U 未经正确率校准。
+## Data & Limitations
 
-RAFT 路径、三候选特征、相关体、示意更新和相机运动均用于讲解。详细协议见[实验报告](../第三阶段-SEA-RAFT设计/补充实验报告.md)与[论文核对](../第三阶段-SEA-RAFT设计/论文精读与证据核对.md)。公开发布前须核实作者样例、GrabCut 图像与衍生素材的使用及署名条件。源码许可见 [LICENSE](./assets/LICENSE.txt)。
+- All results are precomputed offline from the authors' `Spring-S` checkpoint (`SEA-RAFT-S`); the page neither trains models nor performs live inference.
+- The dog image pair has predictions only (no ground truth). In the moving-bear demonstration, the foreground translates independently by 28 px to the right.
+- 50 GrabCut base images are used to construct paired-crop experiments with a known 24 px rightward shift. The original 6 images and the moon (`fullmoon`) image support pixel-level inspection; the remaining 43 images provide per-image summary metrics.
+- Interactive pixel probes sample a 4 px grid; whole-image metrics evaluate all valid pixels at original resolution, weighting each base image equally in group means. Latency benchmarks cover the original 6 images only.
+- Synthetic translations are insufficient to establish a universal stopping iteration on natural video, and the uncertainty score `U` is not calibrated to prediction accuracy.
+- The RAFT comparison path, three-candidate features, correlation volume, illustrative updates, and camera-motion diagrams are schematic explanations.
+- Measurement CSVs and local experiment scripts are bundled in [assets/measurements.zip](./assets/measurements.zip) and [assets/experiment-code.zip](./assets/experiment-code.zip).
+- **Rights & Attribution:** Before public release, verify usage and attribution terms for the authors' sample images, GrabCut images, and derived visual assets. The upstream SEA-RAFT code license is included in [assets/LICENSE.txt](./assets/LICENSE.txt).
 
-## 文件与检查
+## Structure & Verification
 
-- main.js 负责页面导航、光流演示、坐标图及视频，lab.js 负责真值、导览、按需加载与跨模块返回，method.js 负责方法和论文结果，analysis.js 负责统计、计时与 U。
-- 页面使用原生 HTML、CSS、JavaScript、Canvas 和 SVG，无需安装前端依赖。示例缩略图、方法图和视频封面在接近对应章节时载入。系统启用减少动态效果后会关闭自动预演与界面过渡，仍可手动播放。
-- tools/prepare.py 从同级 pilot 中的已有输出重建本版素材，含三处预设的二维读数、前景掩码、分位位置和下载包。tools/movie.py 使用已有数据、Arial 字体和 ffmpeg 生成短片。仅在需要更新素材时运行，两者都会覆盖本版相应文件。普通浏览不需要 Python。
-- tools/test_page.py 使用 Playwright Chromium 做本地文件回归，输出截图到上级 tmp/sea-raft-page-qa。默认覆盖桌面端 1366×768 和 1440×900。可以指定视口宽度。请在 SEA-RAFT-Page 目录下执行以下 PowerShell 命令。
+- **Core scripts:**
+  - `main.js` — navigation, optical flow demo, coordinate trajectory plot, and video chapters.
+  - `lab.js` — ground-truth demos, guided/explore lab views, lazy loading, and cross-section return navigation.
+  - `method.js` — architecture walkthrough, correlation lookup, MoL loss lab, rigid-flow parallax, and paper result charts.
+  - `analysis.js` — 50-image statistics, leave-one-out checks, latency charts, and uncertainty `U` analysis.
+- **Zero frontend dependencies:** Built with vanilla HTML, CSS, JavaScript, Canvas, and SVG. Sample thumbnails, method illustrations, and the video poster load lazily as sections enter view. When `prefers-reduced-motion` is enabled in the OS, auto-play previews and UI transitions are disabled while manual controls remain available.
+- **Asset generation (`tools/`):**
+  - `tools/prepare.py` rebuilds packaged site assets (including the three preset 2D readings, foreground mask, quintile bins, and downloadable archives) from precomputed outputs in a sibling `../pilot` directory.
+  - `tools/movie.py` renders `assets/experiments.mp4` from stored measurements using Arial and `ffmpeg`.
+  - Run `prepare.py` or `movie.py` only when regenerating assets; both overwrite existing files under `assets/`. Python is not required for browsing the page.
+- **Automated regression checks:**  
+  `tools/test_page.py` runs local-file desktop regression checks via Playwright Chromium and writes screenshots to `../tmp/sea-raft-page-qa`. It checks `1366×768` and `1440×900` by default, or any custom viewport widths passed on the command line. From the `SEA-RAFT-Page` directory:
 
-~~~powershell
-& "$env:LOCALAPPDATA\Codex\skill-envs\webapp-testing\Scripts\python.exe" tools/test_page.py 1366 1440
-~~~
+```powershell
+python tools/test_page.py 1366 1440
+```
 
-浏览器模拟不能代替实体设备体验。设计中的 15 秒、90 秒和 5～8 分钟属于待试读目标。
+Browser emulation does not replace testing on physical devices. The design's 15-second, 90-second, and 5–8-minute reading-time goals remain pending user-study validation.
