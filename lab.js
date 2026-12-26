@@ -70,7 +70,7 @@ function hatch(c,x,w,h){
  for(let y=-w;y<h+w;y+=9)line(c,x,y,x+w,y+w,'#79859a',1.5);c.restore()
 }
 const layerNames=['flow','error','u','rank','a','b'];
-const lab={n:'book',x:240,y:160,l:2,r:4,layer:'error',swipe:false,detail:false,invalid:false,inner:false,pan:false,side:0};
+const lab={n:'book',x:240,y:160,l:2,r:4,layer:'error',swipe:false,detail:false,vectors:true,invalid:false,inner:false,pan:false,side:0};
 let labSeq=0,transform={x:0,y:0,s:1};
 let guide=1,drag,wasDrag=false,ready=false;
 let tutorial,exploration;
@@ -182,6 +182,8 @@ function syncLab(){
  $('detail').hidden=lab.n!=='scissors'||lab.layer!=='error';
  $('detail').textContent=lab.detail?'Use 0–1 px scale':'Use 0–0.10 px scale';
  $('detail').classList.toggle('highlight',!lab.detail);
+ $('vectors').hidden=lab.layer!=='flow';
+ $('vectors').setAttribute('aria-pressed',lab.vectors);
  const single=['a','b'].includes(lab.layer);
  const pair=document.querySelector('.comparePair');
  pair.classList.toggle('single',single);pair.classList.toggle('swipe',lab.swipe&&!single);pair.classList.toggle('right',lab.side===1);
@@ -247,12 +249,36 @@ function plotTarget(qs,all){
  s+=txt(220,282,(outside?'Outliers shown at edge · ':'')+'Range ±'+Number(R.toPrecision(4))+' px',K,13);
  return s
 }
+function drawVectors(c,stepIdx,zoom){
+ const gap=zoom>=4?16:zoom>=2?24:48,maxLen=gap*.72,scale=.85,w=1.5/zoom,head=5/zoom;
+ c.save();c.beginPath();c.rect(0,0,488,320);c.clip();
+ for(const [col,lw] of [['#101b3466',w+1.4/zoom],['#ffffffe0',w]]){
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.lineCap='round';c.lineJoin='round';
+  c.beginPath();
+  for(let gy=Math.round(gap*.6/4)*4;gy<316;gy+=gap){
+   for(let gx=Math.round(gap*.6/4)*4;gx<484;gx+=gap){
+    const q=query(lab.n,stepIdx,gx,gy);
+    const mag=Math.hypot(q.u,q.v);
+    if(mag<.35)continue;
+    const len=Math.min(mag*scale,maxLen),a=Math.atan2(q.v,q.u);
+    const ex=gx+Math.cos(a)*len,ey=gy+Math.sin(a)*len,hl=Math.min(head,len*.45);
+    c.moveTo(gx,gy);c.lineTo(ex,ey);
+    c.moveTo(ex-Math.cos(a-.5)*hl,ey-Math.sin(a-.5)*hl);
+    c.lineTo(ex,ey);
+    c.lineTo(ex-Math.cos(a+.5)*hl,ey-Math.sin(a+.5)*hl);
+   }
+  }
+  c.stroke();
+ }
+ c.restore();
+}
 function labDraw(a,b,field){
  let {x,y,swipe,layer}=lab,zoom=[1,2,4][$('zoom').selectedIndex];
  let X=layer==='b'?x+24:x,cut=+$('curtain').value*5.12;
  let ox=clamp((lab.cx??X)-256/zoom,0,512-512/zoom),oy=clamp((lab.cy??y)-160/zoom,0,320-320/zoom);transform={x:ox,y:oy,s:zoom};
- function draw(c,img){
+ function draw(c,img,stepIdx){
   c.save();c.scale(zoom,zoom);c.translate(-ox,-oy);c.drawImage(img,0,0);
+  if(layer==='flow'&&lab.vectors)drawVectors(c,stepIdx,zoom);
   if(layer==='b')hatch(c,0,24,320);else hatch(c,488,24,320);
   if(lab.inner){
    let left=layer==='b'?56:32;c.fillStyle='#67718499';
@@ -269,11 +295,11 @@ function labDraw(a,b,field){
   c.restore()
  }
  let lc=startCanvas($('lc'),512,320);
- draw(lc,a);
+ draw(lc,a,lab.l);
  if(swipe&&layer!=='a'&&layer!=='b'){
-  lc.save();lc.beginPath();lc.rect(cut,0,512,320);lc.clip();draw(lc,b);lc.restore();
+  lc.save();lc.beginPath();lc.rect(cut,0,512,320);lc.clip();draw(lc,b,lab.r);lc.restore();
   line(lc,cut,0,cut,320,'white',3);circle(lc,cut,160,11,C);line(lc,cut-4,160,cut+4,160,'white')
- }else draw(startCanvas($('rc'),512,320),b);
+ }else draw(startCanvas($('rc'),512,320),b,lab.r);
  let meta=META[lab.n];
  $('labLegend').innerHTML=(legend(field,meta.cap,meta.u)||(field==='b'?'Cross = true endpoint · Blue circle and orange square = predictions':'True shift = 24 px right'))+(lab.n==='scissors'&&field==='error'?' · Most errors < 0.10 px':'')+' · Stripes = no match'+(lab.inner?' · Gray = excluded border':'');
 }
@@ -333,6 +359,7 @@ for(let [id,key,alt] of [['left','l','r'],['right','r','l']]){
 $('restore').onclick=()=>selectPoint(0);
 $('inside').onchange=()=>{lab.inner=$('inside').checked;renderLab()};
 $('detail').onclick=()=>{lab.detail=!lab.detail;renderLab()};
+$('vectors').onclick=()=>{lab.vectors=!lab.vectors;renderLab()};
 $('compareMode').onclick=()=>{lab.swipe=!lab.swipe;renderLab()};
 $('curtain').oninput=()=>renderLab();
 $('zoom').onchange=()=>{lab.pan=false;lab.cx=lab.cy=null;renderLab()};

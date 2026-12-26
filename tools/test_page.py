@@ -153,6 +153,10 @@ def audit(browser,w):
         check('numbers','0.9631')
         assert t.is_visible('#solution') and t.is_visible('#trajectory')
         click('#layers button:first-child');check('labLegend','Red points right');check('numbers','0.9631')
+        assert t.is_visible('#vectors') and t.locator('#vectors').get_attribute('aria-pressed')=='true'
+        click('#vectors');assert t.locator('#vectors').get_attribute('aria-pressed')=='false'
+        click('#vectors');assert t.locator('#vectors').get_attribute('aria-pressed')=='true'
+        snap('lab_flow','#compare')
         click('#layers button:nth-child(2)');check('labLegend','Endpoint error')
         snap('truth','#truthBlock');check('truthRead','Ground truth')
         def check_crop_alignment():
