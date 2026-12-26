@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEA-RAFT · One Pixel, Five Predictions</title>
+<meta name="description" content="Explore how SEA-RAFT estimates optical flow and test whether extra updates reduce error on 50 images with a known shift.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script src="assets/meta.js" defer></script><script src="main.js" defer></script><script src="method.js" defer></script><script src="lab.js" defer></script><script src="analysis.js" defer></script>
+</head>
+<body>
+<a href="#flow" class="skip">Skip to the flow demo</a>
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">SEA-RAFT</a>
+<nav id="nav"><a href="#flow">Flow demo</a><a href="#lab">Lab</a><a href="#method">Method</a><a href="#paper">Results</a><a href="#stats">Analysis</a><a href="#video">Video</a><a href="#resources">Resources</a></nav>
+<div class="paperLinks"><a href="https://github.com/princeton-vl/SEA-RAFT" target="_blank" rel="noopener"><i data-i="git"></i>Code</a>
+<a class="out" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf" target="_blank" rel="noopener">Paper <i data-i="up"></i></a></div>
+<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><i data-i="menu"></i></button>
+</div><div class="readingProgress" aria-hidden="true"></div></header>
+<main id="top">
+<button hidden id="returnTo"></button>
+<section id="overview" aria-labelledby="title">
+<div class="waves" aria-hidden="true"></div>
+<div class="mast wrap">
+<div class="identity">
+<div class="eyebrow">ECCV 2024　 /　 PRINCETON UNIVERSITY</div>
+<h1 id="title">SEA-RAFT</h1>
+<div class="subtitle">Simple, Efficient, Accurate RAFT for Optical Flow</div>
+<p class="authors"><a href="https://memoryslices.github.io/">Yihan Wang</a><a href="https://www.lahavlipson.com/">Lahav Lipson</a><a href="https://www.cs.princeton.edu/~jiadeng/">Jia Deng</a></p>
+</div>
+<p class="abstract">SEA-RAFT estimates how each pixel moves between two frames. How often do extra updates improve accuracy?</p>
+</div>
+<a class="explore" href="#flow">Try the flow demo <i data-i="arrow"></i></a>
+</section>
+<section id="flow" aria-labelledby="flowTitle">
+<div class="wrap viewer">
+<div class="flowIntro">
+<div class="eyebrow"><span>01</span>Optical flow</div>
+<h2 id="flowTitle">One pixel, five predictions</h2>
+<p>Select a pixel in frame A. Step through the predictions to see where it lands in frame B.</p>
+</div>
+<div class="toolbar">
+<div class="hint"><i data-i="pointer"></i>Sample points</div><div id="spots" class="seg"></div>
+<div id="views" class="seg"><button class="mobile" data-v="a">Source A</button><button data-v="b"><i data-i="image"></i><span class="pairLabel">Frames</span><span class="mobile">Target B</span></button><button data-v="flow"><i data-i="waves"></i>Flow</button><button data-v="u"><i data-i="heat"></i>Uncertainty U</button></div>
+<button id="expand" class="icon" title="Expand viewer" aria-label="Expand viewer"><i data-i="expand"></i></button>
+</div>
+<div class="photoPair">
+<figure id="first"><canvas tabindex="0" aria-label="Source frame. Use the arrow keys to move the selected point."></canvas><figcaption><b>A</b>Source</figcaption></figure>
+<figure id="second"><canvas aria-label="Optical flow and predicted endpoint"></canvas><figcaption><span id="rightTitle"></span></figcaption><span id="bTip" hidden>Pick a point in frame A</span></figure>
+</div>
+<div class="mobilePair"><button id="switchA">Pick in A</button><canvas id="peek" aria-label="Source and target close-ups"></canvas></div>
+<div class="controls3">
+<div class="playbar"><button class="icon" id="playFlow" aria-label="Play all five predictions" title="Play all five predictions"><i data-i="play"></i></button><span class="muted">Step</span><div class="steps" id="fsteps"></div><button id="homeFlow" class="icon" aria-label="Reset demo" title="Reset demo"><i data-i="reset"></i></button></div>
+<div class="heroData"><div id="pointRead" aria-live="polite"></div><div id="flowlegend"></div></div>
+</div>
+<details id="coordinates" open>
+<summary>Predicted coordinates</summary>
+<div id="coords">
+<figure><svg id="trail" viewBox="0 0 340 244" role="img" aria-label="Five predicted displacements relative to the selected source pixel"></svg>
+<figcaption>Step 0 shows the initial estimate. Orange marks the selected step.</figcaption></figure>
+<div><p id="sourceCoord"></p><div class="scroll" id="coordTable"></div></div>
+</div>
+</details>
+<div id="heroStatus" role="status"></div></div>
+<p class="caption">Images from the authors · SEA-RAFT-S (Spring checkpoint) · 4 px sampling grid · No ground truth</p>
+</section>
+<section id="lab" class="band tinted" aria-labelledby="labHeading"><div class="wrap">
+<div id="highlights" class="feature">
+<div>
+<div class="eyebrow"><span>02</span>Interactive lab</div>
+<h2 id="labHeading">Same 24 px shift, <br>different outcomes</h2>
+<p>We shift each image 24 px to the right by cropping it twice. Endpoint error (EPE) measures the distance between predicted and true positions.</p>
+<p class="small">Choose an image, then select a pixel below to compare its EPE with the image mean.</p>
+</div>
+<div id="preview" role="group" aria-label="Compare mean EPE from step 2 to step 4">
+<button type="button" aria-controls="compare" data-example="1">
+<img loading="lazy" width="512" height="320" data-src="assets/book/a.webp" alt="Book cover with a repeating pattern">
+<span class="caseInfo"><b>Book cover</b><span class="orange">Error rose ↑</span>
+<small>Mean EPE · Step 2 → Step 4</small><strong>0.1560 → 0.4792 px</strong></span></button>
+<button type="button" aria-controls="compare" data-example="3">
+<img loading="lazy" width="512" height="320" data-src="assets/scissors/a.webp" alt="Scissors on patterned fabric">
+<span class="caseInfo"><b>Scissors</b><span class="green">Error fell ↓</span>
+<small>Mean EPE · Step 2 → Step 4</small><strong>0.0359 → 0.0204 px</strong></span></button>
+</div></div>
+<div class="panel" id="compare">
+<div class="panelhead"><div id="labMode" class="seg"></div><span class="tag" id="labScope"></span></div>
+<div class="question"><h3 id="labTitle"></h3><div id="guideCases" class="seg" role="group" aria-label="Example points"></div></div>
+<div id="experiment"><div id="advanced" hidden>
+<div id="sampleDock"><div id="samples" class="row"></div></div><dialog id="sampleSheet"><div class="between"><b>Choose an example</b><button id="closeSheet">Close</button></div></dialog>
+</div>
+<div class="between comparebar"><button id="swapSample" class="mobile">Samples</button><div class="seg" id="layers"></div><div id="inputLayers" class="seg"></div>
+<div class="between rounds" id="rounds"><label><input id="inside" type="checkbox">Trim 32 px per side</label><label>Left <select id="left"></select></label><label>Right <select id="right"></select></label></div></div>
+<div class="labGrid"><div>
+<div id="mobileSides" class="seg"></div>
+<div class="between num" id="compareNames"></div>
+<div class="comparePair"><canvas tabindex="0" aria-label="Left prediction. Click a pixel or use the arrow keys." id="lc"></canvas><canvas tabindex="0" aria-label="Right prediction. Click a pixel or use the arrow keys." id="rc"></canvas></div>
+<input type="range" id="curtain" min="0" max="100" value="50" hidden aria-label="Drag the divider">
+<div class="between"><div id="labLegend" class="small"></div><div class="row labTools">
+<button id="detail" class="quiet" hidden></button><button class="quiet" id="compareMode">Swipe view</button>
+<label id="zoomLabel">Zoom <select id="zoom"><option>1×</option><option>2×</option><option>4×</option></select></label>
+<button id="move" aria-pressed="false">Pan</button><button id="restore" class="quiet">Reset point</button></div></div>
+<div id="labStatus" role="status"></div></div>
+<div id="solution" aria-live="polite"><p id="verdict"></p><b id="pointSummary"></b><p id="origin" class="small"></p><p id="labPrompt" class="small"></p></div>
+</div>
+<div id="magnify">
+<h3>Predictions at the selected pixel</h3>
+<div id="numbers" class="scroll"></div>
+<p class="small">The cross marks the true endpoint. Each plot uses its own scale.</p>
+<div class="endpointPlots">
+<figure><figcaption>Selected steps</figcaption><svg id="endpoint" viewBox="0 0 440 290" aria-label="Selected predictions relative to ground truth"></svg></figure>
+<figure><figcaption>All five predictions</figcaption><svg id="trajectory" viewBox="0 0 440 290" aria-label="All five predictions relative to ground truth"></svg></figure>
+</div>
+</div>
+</div>
+</div>
+
+<p class="caption">Image means use all valid pixels. We chose these examples and points after reviewing the results.</p>
+<div class="panel" id="truthBlock">
+<div class="panelhead"><h3>How we set the ground truth</h3><div id="truthMode" class="seg"></div></div>
+<div class="truthGrid">
+<h3 id="truthTitle">Two crops, 24 px apart</h3>
+<div id="truthViews" class="seg"></div>
+<div class="crop"><img src="assets/book/a.webp" alt="Crop A" loading="lazy"><img src="assets/book/b.webp" alt="Crop B" loading="lazy"></div>
+<canvas width="512" height="320" id="truth" tabindex="0" aria-label="Select a pixel on the bear or the book cover"></canvas>
+<label id="cropLabel"><span id="cropRead"></span><input id="cropDrag" type="range" value="100"></label>
+<p id="truthRead" class="num" aria-live="polite"></p>
+<p id="truthDesc"></p>
+<div class="truthMetrics"><div class="steps" id="truthSteps"></div><p class="small" id="truthMeans"></p></div>
+</div>
+<div id="truthStatus" role="status"></div></div>
+</div></section>
+<section id="method" class="band"><div class="wrap">
+<div class="eyebrow"><span>03</span>Method</div><h2>Where does the search start?</h2>
+<p class="intro">RAFT starts at the source position p. SEA-RAFT predicts an initial flow f₀ from both frames and starts at p + f₀.</p>
+<div class="panel" id="architecture">
+<div class="panelhead"><h3>Architecture and training</h3><div class="seg" id="model"></div><span class="tag">Schematic · §3.1 / §3.3</span></div>
+<div class="feature"><div id="net"></div><div class="netGuide">
+<figure id="firstLookup">
+<svg viewBox="0 0 360 166" role="img" aria-label="First lookup in frame B. The dashed window is centered on the source position and the solid window on the predicted position.">
+<image data-href="assets/book/b.webp" width="360" height="166" preserveAspectRatio="xMidYMid slice"/>
+<g fill="none" stroke-width="2.5">
+<g class="sourceWindow" stroke="white"><rect x="98" y="33" width="100" height="100" stroke-dasharray="7 5"/><circle cx="148" cy="83" r="4" fill="white"/></g>
+<g class="predictedWindow" stroke="#ffcc82"><rect x="162" y="33" width="100" height="100"/><circle cx="212" cy="83" r="4" fill="#ffcc82"/></g>
+</g></svg>
+<figcaption><span>RAFT · p</span><span>SEA-RAFT · p + f₀</span></figcaption>
+</figure>
+<div class="eyebrow" id="stage"></div><h3 id="netTitle"></h3><p id="netDesc"></p>
+<div class="row"><button id="prevNet">Back</button><button id="playNet" class="primary">Play once</button><button id="nextNet">Next</button><button class="quiet" id="resetNet">Reset</button></div>
+</div></div></div>
+<div class="panel" id="query"><div class="panelhead"><h3>Three candidates, four lookup levels</h3><span class="tag">Book cover · Illustrative features, scores and windows</span></div>
+<div class="split diagram"><div id="queryImage">
+<svg id="texture" viewBox="0 0 530 142" role="img" aria-label="Book patch in A and three candidate locations in B"></svg>
+<div class="seg" id="choices"></div><div id="calc" class="num"></div></div>
+<div><div class="eyebrow" id="corrStep"></div><h3 id="corrTitle"></h3><p id="corrDesc"></p>
+<div class="row"><button id="corrBack" aria-label="Back">←</button><button id="corrPlay" class="primary icon" aria-label="Play the lookup"><i data-i="play"></i></button><div id="csteps" class="seg"></div><button id="corrNext" class="icon" aria-label="Next"><i data-i="arrow"></i></button></div>
+</div></div>
+<div class="seg" id="selectLvl"></div><div id="mapGrid"></div><small id="queryRead"></small>
+<details open><summary>Inside the update</summary>
+<p>For a 512 × 320 input, the four target grids range from 64 × 40 to 8 × 5. Bilinear interpolation lets the model sample between grid points.</p>
+<div class="math">f<sub>t+1</sub> = f<sub>t</sub> + Δf<sub>t+1</sub></div>
+<p>Both SEA-RAFT encoders use truncated ResNets. Two ConvNeXt blocks combine motion features, context and the hidden state. Because the model adds the residual before upsampling, it can differ from the change in full-resolution flow.</p></details>
+</div>
+<div class="subhead" id="training"><div class="eyebrow"><span>04</span>Training</div><h2>How does SEA-RAFT handle ambiguous motion?</h2>
+<p class="intro">Occlusion and repeated patterns make matching difficult. SEA-RAFT models small and large errors with two Laplace distributions centered on one prediction.</p></div>
+<div class="panel"><div class="panelhead"><h3>Mixture of Laplace (MoL) loss</h3><span class="tag">Illustrative parameters · §3.2</span></div>
+<div class="seg" id="situation"></div><div class="split" id="lesson"></div>
+<div class="split lossLab">
+<div><div class="seg" id="function"></div>
+<div class="geoLine"><label for="residual">Move the slider to vary the prediction error along one axis.</label><div class="ruler"><span></span><input type="range" id="residual" min="-8" max="8" step=".1" value="0"></div><div class="between small"><span>−8</span><b>Zero error</b><span>+8</span></div></div>
+<svg id="mol" viewBox="0 0 480 278" aria-label="Residual probability density"></svg><div class="legend"><span>Mixture</span><span>Fixed scale 1</span><span><b id="wideLabel">Wide scale 4</b></span></div></div>
+<div class="lossSettings"><div class="between">Residual r <output id="rv"></output></div><div class="row" id="loss"></div><p class="small" id="tradeoff"></p><details open><summary>Mixture weight and scale</summary>
+<label for="alpha" class="between">Fixed component weight α <output id="alphav"></output></label><input type="range" id="alpha" min="0" max="100" value="80">
+<label for="widthB" class="between">Wide scale b <output id="scaleValue"></output></label><input type="range" min="1" max="8" value="4" step=".25" id="widthB"><button id="alphaReset" class="quiet">Reset parameters</button></details></div></div>
+<details open><summary>Why do the curves share a center?</summary><p>Both components describe errors around the same displacement. For a residual r on either axis, the Laplace density is L<sub>b</sub>(r) = exp(−|r| / b) / (2b). At b = 1, the negative log density equals absolute error plus a constant. The wider component can soften the penalty for large errors.</p><div class="math">ℓ(r) = −log [ α L₁(r) + (1 − α) L<sub>exp(β₂)</sub>(r) ]</div><p>Both axes share the mixture weights and scales predicted for each pixel, with β₂ in [0, 10]. Training averages the two axis losses and gives earlier predictions less weight.</p></details>
+<details open><summary>Uncertainty score U</summary><p>U is a dimensionless, softmax-weighted mean of the two log scales. The Spring-S checkpoint fixes one log scale at zero, so U = (1 − α) × β₂.</p></details>
+</div>
+<div class="panel split" id="pretrain"><div><div class="eyebrow">Rigid-flow pretraining</div><h3>Camera motion creates optical flow</h3><p>Move the camera right. Both signs shift left in the image, and the nearer sign moves farther.</p>
+<label for="depth" class="between">Near sign depth <output id="depthV"></output></label><input type="range" id="depth" min="2" max="8" step=".5" value="2.5">
+<label for="camera" class="between">Camera shift to the right <output id="camv"></output></label><input id="camera" type="range" min="0" max="100" value="50"><button class="quiet" id="camAgain">Replay camera motion ↻</button></div><div><svg id="rigid" viewBox="0 0 480 260" aria-label="Parallax in a static scene"></svg><svg id="above" viewBox="0 0 480 110" aria-label="Projection viewed from above"></svg><p class="small">Δx = −fTₓ / Z · Focal length 240 px · Far sign depth 10 m</p></div>
+<div class="supervision"><span>Camera motion and depth</span> → <span>Project each point into both frames</span> → <span>Compute displacement</span> → <span>Use flow as the training target</span></div></div>
+<div class="trainingPlan"><h3>Training steps <span>§3.4</span></h3>
+<ol><li>TartanAir<b>300k</b></li><li>FlyingChairs<b>100k</b></li><li>FlyingThings3D<b>120k</b></li><li>Mixed training<b>300k</b></li><li>Fine-tuning<b>KITTI 10k or Spring 120k</b></li></ol>
+<p class="small">Later stages add independently moving objects. At inference, the model needs only the two frames.</p></div>
+</div></section>
+<section class="band" id="paper"><div class="wrap"><div class="eyebrow"><span>05</span>Paper results</div><h2>How do accuracy and speed compare?</h2>
+<p class="intro">Compare models within each table. Training and evaluation protocols vary.</p>
+<div class="panel"><div class="panelhead"><h3>Which changes reduce error?</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=13">Table 4 ↗</a></div>
+<div class="feature"><div><div class="abHead small"><span>Setting</span><span>vs. baseline</span><span>EPE / Δ</span></div><div id="abChart"></div></div><aside><h3 id="abName"></h3><p id="abExplain"></p></aside></div><p class="small">SEA-RAFT-S · Spring validation sequences 0045 and 0047. Δ is the change in EPE relative to the baseline without TartanAir. The effects are not additive.</p></div>
+<div class="panel"><div class="panelhead"><h3>Same weights, eight more updates</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=12">Table 3 ↗</a></div>
+<div class="split benchmark"><div><div class="seg" id="bench"></div><div id="ml"></div></div>
+<div><p id="mlNote"></p>
+<div id="mlTable"></div>
+<p class="small">RTX 3090 · 960 × 540 · Batch size 1. M and L share a ResNet-34 backbone. Updates take 18.5 ms for M and 55.5 ms for L. <a href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=14">Table 5 ↗</a></p>
+</div></div></div>
+<div class="panel split paperNotes">
+<div><div class="panelhead"><h3>Spring test set</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=10">Table 1 ↗</a></div>
+<table><thead><tr><th>Fine-tuned</th><th>EPE ↓</th><th>1px ↓</th></tr></thead><tbody><tr><td>SEA-RAFT-S</td><td>0.377 px</td><td>3.904%</td></tr><tr><td>SEA-RAFT-M</td><td>0.363 px</td><td>3.686%</td></tr></tbody></table><p class="small">1px is the percentage of pixels with EPE above 1 px. The abstract reverses the two metrics. Values here follow Table 1 and the <a href="https://www.spring-benchmark.org/132/">Spring leaderboard ↗</a>.</p></div>
+<div><div class="panelhead"><h3>Does TartanAir pretraining help?</h3></div><p>On the Sintel training set, pretraining SEA-RAFT-S on TartanAir before FlyingChairs and FlyingThings3D reduces Final EPE from 4.32 to 3.74 px. Clean EPE stays at 1.27 px.</p>
+<p>The Spring test scores and the synthetic shifts below use different data and evaluation protocols.</p></div></div>
+</div></section>
+<section id="stats" class="band wrap">
+<div class="eyebrow"><span>06</span>Further analysis</div><h2>Why does mean EPE fall when it rises on most images?</h2><p id="finding" class="intro"></p>
+<div id="statsStatus" role="status"></div>
+<div class="panel"><div class="panelhead"><h3>ΔEPE = EPE at step 4 − EPE at step 2</h3><div class="seg" id="cohort"></div></div>
+<div class="between"><label>Image pairs <select id="border"><option value="crop">Paired crops</option><option value="reflect">Reflection padding</option></select></label><label><input id="interior" type="checkbox"> Trim 32 px per side</label></div>
+<div id="summaryGrid"><div id="tiles"></div><div class="metrics" id="groupRead"></div></div>
+<p id="groupNote" class="small"></p><div id="sixChart"></div>
+<p id="interval" class="small"></p>
+<details id="changes" open><summary>EPE by image and step</summary>
+<div class="between"><span id="rangeNote" class="small"></span><label id="rangeControl"><input id="localRange" type="checkbox"> Show only changes within ±0.5 px</label></div>
+<div id="dist" class="scroll"></div></details>
+<div id="loo"><div class="rule"></div><div class="between"><h3>Can one image reverse the trend?</h3><label>Search <input id="search" type="search" size="9" placeholder="Image name"></label><select id="omit" aria-label="Choose an image to leave out"></select></div>
+<div class="split"><div id="selectedImage"></div><div><p id="leaveDesc"></p><button id="openCase" class="quiet">Open in lab ↗</button><div id="recheck"></div><p id="leaveResult" aria-live="polite"></p></div></div></div>
+<details open><summary>How does the shift size affect EPE?</summary><p>We tested four horizontal shifts on the original six images using reflection padding. These 24 pairs form a separate experiment.</p><div class="seg" id="dx"></div><div id="dxChart"></div></details></div>
+<div id="cost" class="panel"><h3>How much time do two extra updates take?</h3><p>Median inference time rose by <strong>22.34 ms</strong>, from 81.92 ms at step 2 to 104.26 ms at step 4.</p>
+<div class="between"><div class="steps" id="timeSteps"></div><label><input type="checkbox" id="initial"> Include initial estimate</label><label><input type="checkbox" id="compareCost" checked> Show EPE for the 44 new images</label></div><div id="timeChart"></div><p id="timeRead" class="num"></p><p class="small">RTX 3050 Laptop GPU · 512 × 320 · FP32 · 30 runs per setting. We timed only the original six images.</p>
+<details open><summary>Why does the initial estimate have two timings?</summary>
+<p>The initial prediction alone takes <strong>22.79 ms</strong>. With <code>iters=0</code>, the model still extracts features and builds the correlation volume, taking <strong>60.04 ms</strong>. Both paths produce the same initial flow and distribution parameters.</p></details>
+<p class="small timingNote">We ran each setting five times per image in random order after warm-up. We synchronized CUDA around each pass, excluded data loading and kept the 231.43 ms outlier at step 4.</p></div>
+<div id="uncertainty" class="panel"><h3>Does lower uncertainty imply lower error?</h3>
+<h4>01   What happens at one pixel?</h4>
+<div class="split counter"><div><div class="seg" id="uLayers"></div><div class="between"><b>Step 2</b><b>Step 4</b></div><div class="duo"><figure class="striped"><img src="assets/book/u2.png" alt="Book uncertainty at step 2" loading="lazy"></figure><figure class="striped"><img src="assets/book/u4.png" alt="Book uncertainty at step 4" loading="lazy"></figure><figure class="striped"><img src="assets/book/error2.png" alt="Book error at step 2" loading="lazy"></figure><figure class="striped"><img src="assets/book/error4.png" alt="Book error at step 4" loading="lazy"></figure></div></div>
+<div class="counterNotes"><b>Book cover · Pixel (240, 160)</b>
+<p><b>Uncertainty U</b>0.0571 → 5.86 × 10⁻⁶</p>
+<p><b>Endpoint error</b>0.2045 → 0.9631 px</p>
+</div></div>
+<h4>02   Do pixels with higher U have larger errors?</h4><p class="small">We split the book image’s valid pixels into five equal groups by step 4 uncertainty. Select a quintile to highlight it on both maps.</p>
+<div class="split" id="rankLesson"><div class="rankMaps"><div id="rankTabs" class="seg mobile"></div><div class="duo"><figure><canvas id="rankMask"></canvas><small>U rank · Q1 to Q5</small></figure><figure><canvas id="rankError"></canvas><small>EPE · Yellow ≥ 1 px</small></figure></div></div><div class="rankData"><div class="seg" id="rankUnit"></div><div id="rankBars"></div><p class="small" id="rankRead"></p><div id="rankStatus" role="status"></div></div></div>
+<h4>03   Does the pattern hold across 44 new images?</h4>
+<p>Spearman’s ρ compares pixel rankings by U and EPE within each image. A positive ρ means higher U tends to coincide with larger errors.</p>
+<div id="trend"></div><p class="small">Shading shows the 95% bootstrap interval for mean ρ. Select a step to explore the distribution.</p>
+<div id="uSteps" class="steps"></div><details open><summary>Correlation by image and error by quintile</summary>
+<div id="rho"></div><div class="between"><select id="uCase" aria-label="Choose an image or group"></select><div class="seg" id="uMetric"></div></div><div id="qChart"></div><p id="uNote"></p>
+</details><p>At step 4, mean ρ is slightly negative. Across all 44 images, mean EPE is 0.0934 px higher in Q5 than in Q1, though only 15 images show this pattern.</p>
+<details open><summary>How the quintiles are calculated</summary>
+<p>For each image and step, we rank valid pixels by U, split ties proportionally and assign 31,232 pixels to each quintile. Images receive equal weight. At step 4, the share of errors above 1 px is higher in Q5 than in Q1 for eight images and equal for the other 36.</p></details>
+<p class="uConclusion">From step 2 to step 4, U fell while EPE rose at <strong>27.13%</strong> of valid pixels on average across the 44 new images. U alone is an unreliable stopping rule here.</p></div>
+<div class="takeaway">Mean EPE fell on 24 images and rose on 26.</div>
+<p class="caption">Steps 2 and 4 · All 50 image pairs with a 24 px shift and no border trim</p>
+<div id="video" class="subhead"><div class="eyebrow"><span>07</span>Video</div><h2>The experiments in 55 seconds</h2>
+<video aria-label="SEA-RAFT experiment video with English captions" controls muted playsinline preload="none" data-poster="assets/poster.webp" src="assets/experiments.mp4"></video>
+<p id="movieError" role="status"></p><div class="movieTools"><div id="chapters" class="row"></div><button id="revisit" class="quiet">Open this experiment ↑</button></div><p id="sub" class="srOnly" aria-live="polite"></p><details><summary>Video captions</summary><ol id="transcript"></ol></details></div></section>
+<section class="band tinted" id="resources"><div class="wrap">
+<div class="eyebrow"><span>08</span>Reproduction</div>
+<h2>Resources</h2>
+<p>We ran the authors’ Spring-S checkpoint without retraining.</p>
+<div class="actions"><a class="primary" download href="assets/measurements.zip"><i data-i="download"></i>Data ZIP</a><a download href="assets/experiment-code.zip">Scripts ZIP</a><a href="https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main">Model weights ↗</a><a href="assets/experiments.mp4" download>Video MP4</a></div>
+<details><summary>Setup and credits</summary>
+<p>To run the scripts, download the original images, weights and <a href="https://github.com/princeton-vl/SEA-RAFT">SEA-RAFT code ↗</a>. The data archive includes errors and timings.</p>
+<p><a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75">Princeton Vision & Learning Lab · SEA-RAFT</a> provided the model and the dog image pair. We generated shifts from 50 GrabCut images and evaluated the moving bear separately. Image rights remain with their owners. <a href="assets/LICENSE.txt">Code license</a></p>
+<p class="small">Windows · RTX 3050 Laptop 4 GB · PyTorch 2.6.0+cu118 · FP32 · TF32 off · Batch size 1</p>
+<p class="small">Dog image pair · Four updates · Six warm-up runs and 30 timed runs with CUDA synchronization. Timings exclude file access and data loading. Peak memory refers to GPU memory allocated by PyTorch.</p>
+<table><tr><th>Width × height</th><th>Median (ms)</th><th>P90 (ms)</th><th>Peak (MiB)</th></tr><tr><td>512 × 288</td><td>87.20</td><td>88.78</td><td>140.63</td></tr><tr><td>768 × 432</td><td>189.25</td><td>192.27</td><td>328.95</td></tr></table>
+</details>
+<details><summary>Citation · BibTeX</summary><pre id="bib">@inproceedings{wang2024searaft,
+  title={SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow},
+  author={Wang, Yihan and Lipson, Lahav and Deng, Jia},
+  booktitle={European Conference on Computer Vision},
+  year={2024},
+  doi={10.1007/978-3-031-72667-5_3}
+}</pre><button id="copy">Copy citation</button></details>
+<footer><span>SEA-RAFT</span><a href="#top">Back to top ↑</a></footer></div></section>
+</main>
+<noscript><style>.viewer,.panel,.feature{display:none!important}</style><img src="assets/real/a.webp" alt="Source"><img src="assets/real/b.webp" alt="Target"><p>Enable JavaScript to select pixels. The maps show the book cover’s EPE at steps 2 and 4. Mean EPE rose from 0.1560 to 0.4792 px for the book and fell from 0.0359 to 0.0204 px for the scissors.</p><figure class="striped"><img src="assets/book/error2.png" alt="Book at step 2"></figure><figure class="striped"><img src="assets/book/error4.png" alt="Book at step 4"></figure></noscript></body></html>
