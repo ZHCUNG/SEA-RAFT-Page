@@ -5,7 +5,7 @@ An interactive, self-contained project page for **SEA-RAFT: Simple, Efficient, A
 **Original Paper:** [SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf)  
 **Authors:** [Yihan Wang](https://memoryslices.github.io/), [Lahav Lipson](https://www.lahavlipson.com/), [Jia Deng](https://www.cs.princeton.edu/~jiadeng/) · Princeton University (ECCV 2024)
 
-[**Live Project Page**](https://zhcung.github.io/SEA-RAFT-Page/) · [Paper PDF (ECVA)](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf) · [Springer DOI](https://doi.org/10.1007/978-3-031-72667-5_3) · [Official Code](https://github.com/princeton-vl/SEA-RAFT) · [Spring-S Weights](https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main) · [Local Page (`index.html`)](./index.html)
+[**Project page (publication pending)**](https://zhcung.github.io/SEA-RAFT-Page/) · [Paper PDF (ECVA)](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf) · [Springer DOI](https://doi.org/10.1007/978-3-031-72667-5_3) · [Official Code](https://github.com/princeton-vl/SEA-RAFT) · [Spring-S Weights](https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main) · [Local Page (`index.html`)](./index.html)
 
 > **Disclaimer:** This is an independent course project page created for visualization, supplementary experiments, and academic review. It is not the official authors' webpage.
 
@@ -15,10 +15,11 @@ SEA-RAFT predicts optical flow through an initial estimate followed by iterative
 
 Key highlights on the page:
 - **Interactive flow & pixel probes:** Inspect per-pixel trajectories across all five predictions (initial estimate + steps 1–4), compare error maps side by side or with a swipe divider, and zoom/pan into fine details.
-- **Controlled ground-truth experiments (50 images):** On 50 GrabCut paired-crop images with a known 24 px rightward shift, step 2 → step 4 mean endpoint error (EPE) **fell on 24 images and rose on 26** (e.g., book cover `0.1560 → 0.4792 px` vs. scissors `0.0359 → 0.0204 px`). Pushing `Spring-S` past its 4-update training horizon to **step 12** worsens **48/50** images, and gradient-quartile diagnostics show high-texture regions drift more than flat regions on the 49 non-Moon images (`0.1940` vs. `0.1603 px` at step 4; `0.7454` vs. `0.2056 px` on Book).
-- **Real non-rigid optical flow control (8 Middlebury GT pairs):** On the 8 public Middlebury ground-truth scenes (`3D parallax`, multi-object motion, occlusions), the trained 4-update schedule helps **7/8** scenes from step 2 → 4 and `U` retains positive rank correlation (`+0.168` mean, up to `+0.468` on `Hydrangea`), whereas pushing to step 12 still drifts on **6/8** scenes and `21.51%` of pixels show lower `U` with higher EPE.
-- **Method & paper benchmarks:** Interactive SEA-RAFT vs. RAFT architecture comparison, four-level correlation lookup explorer, Mixture of Laplace (MoL) loss slider lab, rigid-flow camera parallax demo, plus paper SOTA speed–accuracy plots against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ (Tables 1, 3, and 4).
-- **Latency & uncertainty analysis:** Median inference time rises by **22.34 ms** (`81.92 → 104.26 ms`) from step 2 to step 4 on the original 6 timed images (RTX 3050 Laptop GPU, 512 × 320, FP32), and pushing from step 4 to step 12 adds **+75.2 ms (+82%)** in a separate 2/4/8/12 timing pass; on the 44 new GrabCut images, `U` falls while EPE rises at **27.13%** of valid pixels.
+- **50 controlled translations**. With a known 24 px rightward shift, EPE fell on 24 images and rose on 26 from step 2 to 4. The mean change was −0.0110 px across all 50 images and +0.0625 px without Moon. From step 4 to 12, EPE rose on 48/50 images, including 48/49 excluding Moon. Scissors reached its minimum at step 12 after a small increase at step 5.
+- **Texture and flow changes**. On 49 images with distinct gradient thresholds, mean EPE increased by 0.0701 px in the high-gradient group and 0.0469 px in the low-gradient group from step 2 to 4. Both cutoffs are zero on Moon. We omit it from this comparison and keep it in whole-image analyses. Ties at Q25 and Q75 are included.
+- **Eight Middlebury flow pairs**. We evaluated three hidden-texture, four synthetic and one stereo pair. EPE fell on 7/8 pairs from step 2 to 4, then rose on 6/8 from step 4 to 12. The latter change was small on average (0.2396 → 0.2410 px). At step 4, Spearman’s ρ between U and EPE averaged +0.168, positive in five scenes and negative in three. From step 2 to 4, the fraction of valid pixels with lower U and higher EPE averaged 21.51% across the eight scenes.
+- **Method and paper results**. Explore the architecture, four-level correlation lookup, mixture of Laplace loss, camera motion and selected accuracy and latency results from Tables 1–5. The interactive Table 3 comparison includes six reference models under 400 ms.
+- **Latency and uncertainty**. Median inference time rose from 81.92 to 104.26 ms (+22.34 ms) between steps 2 and 4. In a separate run it rose from 91.29 to 166.47 ms (+75.17 ms, +82%) between steps 4 and 12. Both runs timed six images on an RTX 3050 Laptop GPU (512 × 320, FP32). On the new 44 images the fraction of valid pixels with lower U and higher EPE from step 2 to 4 averaged 27.13%.
 - **55-second captioned walkthrough video:** Eight chaptered segments linked directly back to the corresponding interactive experiments.
 
 ## Quick Start
@@ -44,9 +45,9 @@ No build step or frontend package installation is required—the page uses vanil
 3. **Method & Training (`#method`, `#training`)**  
    Toggle between SEA-RAFT and RAFT in a single architecture diagram while the book cover figure marks each model's first lookup location (and SEA-RAFT training supervision along the bottom). Step through three candidate patches and four-level correlation windows, vary the Mixture of Laplace (MoL) residual/weight/scale parameters, and drag the rigid-flow camera demo.
 4. **Paper Results (`#paper`)**  
-   Interactive charts and summaries covering the ablation study (Table 4), Sintel/KITTI accuracy-vs-latency comparisons against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ with an `M vs. L zoom` view (Table 3 & Table 5), Spring test set baselines (Table 1 & [Spring leaderboard](https://www.spring-benchmark.org/132/)), and TartanAir pretraining gains on Sintel.
+   Interactive charts and summaries covering the ablation study (Table 4), Sintel/KITTI accuracy-vs-latency comparisons against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ with an `M vs. L zoom` view (Table 3 & Table 5), Spring test set baselines (Table 1 & [Spring leaderboard](https://www.spring-benchmark.org/132/)), and TartanAir pretraining gains on Sintel (Table 2).
 5. **Further Analysis (`#stats`)**  
-   Tile grids and a sortable per-image table across all 50 paired-crop images, leave-one-out sensitivity checks, shift-size comparisons (original 6 images), inference latency benchmarks, within-image / cross-image uncertainty `U` analyses, **extended 0–12 iteration trajectories & texture/drift diagnostics (`#extended`)**, and the **8-scene Middlebury non-rigid ground-truth control (`#realCheck`)**.
+   Tile grids and a sortable per-image table across all 50 paired-crop images, leave-one-out sensitivity checks, shift-size comparisons (original 6 images), inference latency benchmarks, within-image / cross-image uncertainty `U` analyses, **extended 0–12 iteration trajectories & texture/drift diagnostics (`#extended`)**, and the **eight Middlebury pairs with ground truth (`#realCheck`)**.
 6. **55-Second Experiment Video (`#video`)**  
    Eight chaptered segments. At 34 s the scissors view uses the unified 0–1 px error scale, switching to the 0–0.10 px detail scale at 36 s. Pause and click **Open this experiment** to jump straight to the corresponding section, then use the floating return button to restore playback position.
 7. **Reproduction & Resources (`#resources`)**  
@@ -61,6 +62,17 @@ No build step or frontend package installation is required—the page uses vanil
 - Synthetic translations are insufficient to establish a universal stopping iteration on natural video, and the uncertainty score `U` is not calibrated to prediction accuracy.
 - The RAFT path, three-candidate features, correlation volume, illustrative updates, and camera-motion visuals are explanatory schematics.
 
+## Reproduce the results
+
+Extract [Scripts ZIP](./assets/experiment-code.zip) and [Data ZIP](./assets/measurements.zip) into the same empty folder. From that folder, run the following commands with Python 3.12. Both commands use only the standard library.
+
+```sh
+python verify.py
+python supplement/pack_extended.py --data extended --out extended.js
+```
+
+The data download includes the step 0–12 measurements for all 50 images, gradient diagnostics, both sets of timings, and results for each Middlebury pair. The second command regenerates [the data used by the extended charts](./assets/extended.js). For a full CUDA run with the authors’ checkpoint, follow [the experiment instructions](./tools/experiments/README.md) and run `python reproduce.py`, then `python verify.py --run`. The downloads omit model weights and input archives.
+
 ## Project Structure & Verification
 
 ```text
@@ -74,9 +86,12 @@ SEA-RAFT-Page/
 ├── mark.svg / waves.svg
 ├── assets/             # Precomputed grids, images, video, ZIP bundles, LICENSE.txt
 └── tools/
+    ├── experiments/    # Source of the experiment scripts download
+    ├── bundles.py      # Packages both downloads and regenerates extended.js
     ├── prepare.py      # Rebuilds assets/ from sibling ../pilot outputs (overwrites assets)
     ├── movie.py        # Renders assets/experiments.mp4 via Pillow + Arial + ffmpeg
-    └── test_page.py    # Playwright Chromium desktop regression suite
+    ├── test_page.py    # Playwright Chromium desktop regression suite
+    └── test_release.py # HTTP subpath, navigation, video, downloads and failed requests
 ```
 
 - **Performance & accessibility:** Sample thumbnails, method illustrations, and the video poster load lazily as sections approach the viewport. Enabling OS `prefers-reduced-motion` disables auto-play previews and UI transitions while keeping manual controls active.
@@ -84,6 +99,7 @@ SEA-RAFT-Page/
 - **Automated regression checks:** `tools/test_page.py` checks local desktop layouts and interactions in Playwright Chromium (writing screenshots to `../tmp/sea-raft-page-qa`). Requires `playwright` with Chromium installed:
   ```powershell
   python tools/test_page.py 1366 1440
+  python tools/test_release.py
   ```
   Browser emulation does not replace testing on physical devices.
 
@@ -104,6 +120,6 @@ If you reference SEA-RAFT, please cite the original ECCV 2024 paper:
 ## Credits & License
 
 - Model, upstream implementation ([`princeton-vl/SEA-RAFT`](https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75)), and dog image pair: **Princeton Vision & Learning Lab**. Upstream code license (BSD 3-Clause) is included in [assets/LICENSE.txt](./assets/LICENSE.txt).
-- Synthetic shift evaluations use 50 GrabCut images (with the moving bear evaluated separately); image rights remain with their respective owners.
-- Non-rigid ground-truth control uses the 8 public two-frame optical flow pairs from the **Middlebury Optical Flow Benchmark** (S. Baker, D. Scharstein, J. P. Lewis, S. Roth, M. J. Black, and R. Szeliski, *A Database and Evaluation Methodology for Optical Flow*, IJCV 2011); only aggregated numeric results are stored in `assets/extended.js`.
+- The [upstream dog image pair](https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75/custom) illustrates predictions without ground truth. Synthetic shifts use 50 [GrabCut images](https://github.com/uncbiag/SimpleClick#datasets). The moving-bear case uses the teddy mask and is evaluated separately. Image rights remain with their owners.
+- The eight [Middlebury flow pairs](https://vision.middlebury.edu/flow/data/) come from S. Baker, D. Scharstein, J. P. Lewis, S. Roth, M. J. Black, and R. Szeliski, *A Database and Evaluation Methodology for Optical Flow*, IJCV 2011. The page and data archive include numerical results for each scene. Obtain the input images and flow files from the benchmark.
 - **Public release notice:** Verify usage and attribution terms for the authors' sample images, GrabCut images, and derived visual assets before public distribution.

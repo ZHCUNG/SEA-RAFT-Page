@@ -205,10 +205,12 @@ function drawCoordinates(qs){
  for(const [x,y] of pts)art+='<circle cx="'+x+'" cy="'+y+'" fill="#1756a9" r="4"/>';
  $('trail').innerHTML=art+'<circle cx="'+pts[ft][0]+'" cy="'+pts[ft][1]+'" r="6" fill="#df591e" stroke="white" stroke-width="1.5"/>';
  $('sourceCoord').textContent='Source pixel ('+fx+', '+fy+') · +x right, +y down';
+ const focusedRow=$('coordTable').contains(document.activeElement)?document.activeElement.sectionRowIndex:-1;
  $('coordTable').innerHTML=table(['Step','Δx / px','Δy / px','Endpoint in B'],qs.map((p,i)=>[i||'0 · Initial',fix(p.u,2),fix(p.v,2),'('+fix(p.X,2)+', '+fix(p.Y,2)+')']));
  $('coordTable').querySelectorAll('tbody tr').forEach((tr,i)=>{
   if(i===ft)tr.setAttribute('aria-current','step');
   tr.tabIndex=0;tr.title='Show '+(i?'step '+i:'initial estimate');
+  if(i===focusedRow)tr.focus({preventScroll:true});
   tr.onclick=()=>{stopFlow();ft=i;paintFlow()};
   tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.click()}};
  });
@@ -303,11 +305,20 @@ $('revisit').onclick=async()=>{
  movie.pause();
  const at=movie.currentTime;chapter=cuts.findLastIndex(s=>at>=s);
  saveBack($('revisit'),'video at '+Math.floor(at)+' s');
- if(chapter<2){setSide(true);preset(chapter?2:1,4,chapter?'flow':'b');jump('flow')}
+ if(chapter<2){
+  // Direction follows the nose for 3.7 s before switching to the road in movie.py.
+  const road=chapter===1&&at>cuts[1]+3.7;
+  setSide(true);preset(road?2:1,4,chapter?'flow':'b');jump('flow')
+ }
  else if(chapter===2){$('truthMode').lastChild.click();$('truthViews').firstChild.click();jump('truthBlock')}
  else if(chapter===3){sample(0,true,false,false)}
  else if(chapter<6){goStep(chapter===4?1:3);if(chapter===5&&at>=36){lab.detail=true;renderLab()};jump('compare')}
  else if(chapter===6)await allStats();
- else {await openStats();if($('initial').checked)$('initial').click();$('timeSteps').lastChild.click();jump('cost')}
+ else {
+  await loadBaseStats();
+  if(!$('timeSteps').lastElementChild){jump('stats');return}
+  if($('initial').checked)$('initial').click();
+  $('timeSteps').lastElementChild.click();jump('cost')
+ }
 };
 $('copy').onclick=async()=>{let b=$('copy');try{await navigator.clipboard.writeText($('bib').textContent)}catch{let r=document.createRange();r.selectNodeContents($('bib'));getSelection().removeAllRanges();getSelection().addRange(r);if(!document.execCommand('copy')){b.textContent='Selected. Press Ctrl+C';return}}b.textContent='Copied';setTimeout(()=>b.textContent='Copy citation',1800)};

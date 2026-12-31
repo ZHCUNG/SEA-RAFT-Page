@@ -146,7 +146,8 @@ function stepName(i){return i?'Step '+i:'Initial'}
  }
  $('depthV').textContent=$('depth').value+' m';
  let x=165+110*v;
- $('above').innerHTML=txt(66,25,'Top view')+txt(180,102,'A')+txt(x+20,102,'B',C)+path('M165 85H'+x,K,2)+[[125,85-7*Number($('depth').value)],[350,15]].map(([u,y])=>path('M165 85L'+u+' '+y+'L'+x+' 85',C,1.5)+dot(u,y,5,G)).join('');
+ const cameras=v===0?txt(165,102,'A = B'):txt(156,102,'A')+txt(x+9,102,'B',C);
+ $('above').innerHTML=txt(66,25,'Top view')+cameras+path('M165 85H'+x,K,2)+[[125,85-7*Number($('depth').value)],[350,15]].map(([u,y])=>path('M165 85L'+u+' '+y+'L'+x+' 85',C,1.5)+dot(u,y,5,G)).join('');
  $('rigid').innerHTML=s+txt(462,245,'Schematic',M,12,'end')
  }
  $('depth').oninput=$('camera').oninput=()=>{cancelAnimationFrame(raf);camera()};
@@ -224,7 +225,7 @@ function stepName(i){return i?'Step '+i:'Initial'}
   });
   pick(selectedModel)
  }
- buttons('benchScope',['vs. Prior SOTA','M vs. L zoom'],0,i=>{benchScope=i;selectedModel=0;bench()});
+ buttons('benchScope',['Selected baselines','M vs. L zoom'],0,i=>{benchScope=i;selectedModel=0;bench()});
  buttons('bench',['Sintel Final','KITTI Fl-all','Sintel Clean'],0,i=>{benchMetric=i;bench()});
  bench()
 }

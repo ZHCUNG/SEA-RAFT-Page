@@ -2,10 +2,10 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import sys
+import os, sys
 BASE=Path(__file__).resolve().parents[1]
 SITE_URI=BASE.as_uri()+'/'
-out=BASE.parent/'tmp'/'sea-raft-page-qa'
+out=Path(os.environ.get('SEA_RAFT_QA',BASE.parent/'tmp'/'sea-raft-page-qa'))
 out.mkdir(parents=True,exist_ok=True)
 def audit(browser,w):
     errors=[]
@@ -77,7 +77,8 @@ def audit(browser,w):
         aligned('.photoPair canvas','y','width','height')
         assert t.is_visible('#coords') and t.locator('#coordTable tbody tr').count()==5
         assert '4' in t.inner_text('#coordTable [aria-current]')
-        click('#coordTable tbody tr:nth-child(2)')
+        t.locator('#coordTable tbody tr:nth-child(2)').press('Enter')
+        t.wait_for_selector('#coordTable tbody tr:nth-child(2)[aria-current]:focus')
         assert '1' in t.inner_text('#coordTable [aria-current]')
         click('#coordTable tbody tr:nth-child(5)')
         assert '4' in t.inner_text('#coordTable [aria-current]')
@@ -267,15 +268,31 @@ def audit(browser,w):
         t.select_option('#uCase','except');check('uNote','+0.1616');check('rhoPicked','43 images')
         snap('u','#trend')
         assert t.is_visible('#extCurve svg') and t.is_visible('#extHist svg')
+        check('extSummary','48 of the 49')
+        check('extTiming','91.29 ms');check('extTiming','166.47 ms');check('extTiming','75.17 ms')
+        click('#extSeries button:nth-child(4)');check('extRead','0.0214 px at step 5');check('extRead','step 12 (0.0177 px)')
         click('#extSeries button:nth-child(2)');check('extRead','0.3752')
         click('#extSeries button:first-child');check('extRead','0.5156')
         snap('extended','#extended')
         click('#extTab button:last-child')
-        click('#diagMode button:nth-child(3)');check('diagRead','0.7454')
+        assert t.locator('#diagMode button').count()==2
+        check('diagRead','0.0701');check('diagRead','0.0469')
+        check('diagChart','Gradient ≤ Q25');check('diagChart','Gradient ≥ Q75')
+        assert t.locator('#diagTable tbody tr:last-child td').all_inner_texts()[2:4]==['N/A','N/A']
+        snap('thresholds','#extended')
+        click('#diagMode button:last-child');check('diagRead','0.7454')
+        assert t.locator('#diagTable tbody tr').count()==6 and 'Moon' not in t.inner_text('#diagTable')
         snap('diag','#extended')
         click('#extTab button:first-child')
         assert t.locator('#mbTable tbody tr').count()==8
         check('mbCompare','7 / 8');check('mbCompare','+0.168')
+        check('mbCompare','vs. All 50');check('mbCompare','vs. New 44')
+        check('mbUncertainty','21.51%');check('mbUncertainty','Dimetrodon, RubberWhale, Venus')
+        click('#mbMetric button:nth-child(2)');check('mbChart','ΔEPE')
+        t.locator('#mbTable button').nth(5).press('Enter');check('mbRead','Urban2')
+        t.keyboard.press('Tab');t.keyboard.press('Space');check('mbRead','Urban3')
+        assert t.locator('#mbTable button[aria-pressed=true]:focus').inner_text()=='Urban3'
+        snap('deltas','#realCheck')
         click('#mbMetric button:last-child');check('mbChart','Hydrangea')
         click('#mbMetric button:first-child');snap('middlebury','#realCheck')
         for i,sec in enumerate([0,6,12,18,26,34,41,48]):

@@ -679,6 +679,11 @@ select:disabled:hover{border-color:#d6ddeb;color:var(--muted);background:#f3f5fa
 .mbMetrics strong{font-size:clamp(20px,1.9vw,26px);letter-spacing:-.03em}
 .mbMetrics strong small{display:block;font:500 12px/1.4 var(--mono);color:var(--muted);letter-spacing:0;margin-top:2px}
 #mbTable tbody tr.lit td{background:#e7f0ff;color:var(--blue);font-weight:600}
+#mbTable button{display:inline;padding:0;min-height:0;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9caeca}
+#mbTable button:hover,#mbTable button:focus-visible{color:var(--blue);text-decoration-color:currentColor}
+#statsStatus:not(:empty)~.panel:not(#extended):not(#realCheck),#extendedStatus:not(:empty)~div,#middleburyStatus:not(:empty)~div,#takeaway:empty{display:none}
+#extendedStatus:not(:empty),#middleburyStatus:not(:empty),#statsStatus:not(:empty){padding:12px 0}
+#extendedStatus button,#middleburyStatus button,#statsStatus button{margin-left:12px}
 .uCounter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin:20px 0 8px;padding:16px 20px;background:var(--ice);border:1px solid #d8e3f6;border-radius:12px}
 .uCounter .eyebrow{display:block;font-size:11px;margin-bottom:2px}
 .uCounter b{font-size:16px;color:var(--ink)}

@@ -16,3 +16,11 @@ desktop.ini
 # Local logs & temp artifacts
 *.log
 .tmp/
+
+# External inputs and local outputs of the optional reproduction scripts
+/tools/experiments/inputs/
+/tools/experiments/weights/
+/tools/experiments/results/
+/tools/experiments/repos/
+/tools/experiments/supplement/data/
+/tools/experiments/supplement/figures/

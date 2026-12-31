@@ -75,6 +75,7 @@ let labSeq=0,transform={x:0,y:0,s:1};
 let guide=1,drag,wasDrag=false,ready=false;
 let tutorial,exploration;
 const saved={},returns=[];
+let nextEntry=0;
 function captureLab(){
  return {data:{...lab},guide,zoom:$('zoom').selectedIndex,cut:$('curtain').value}
 }
@@ -89,22 +90,37 @@ function backLabel(){
 }
 function saveBack(el=document.activeElement,title){
  const src=el.closest('#video,#stats,#method,#paper,#lab,#flow');
- returns.push({el,title:title||({method:'Method',stats:'Analysis',paper:'Paper results',lab:'Lab',flow:'Flow demo'})[src?.id]||'previous view',top:el.getBoundingClientRect().top,
+ const entry=++nextEntry;
+ history.replaceState({...history.state,experimentSource:entry},'');
+ returns.push({entry,el,title:title||({method:'Method',stats:'Analysis',paper:'Paper results',lab:'Lab',flow:'Flow demo'})[src?.id]||'previous view',top:el.getBoundingClientRect().top,
+   time:src?.id==='video'?movie.currentTime:null,
    lab:captureLab(),tutorial,exploration,area:statView?.capture(),hero:[fx,fy,ft,view,showB]});
- history.pushState({returnDepth:returns.length},'',location.href);
+ history.pushState({experiment:entry},'',location.href);
  backLabel()
 }
 function restoreBack(){
  const item=returns.pop();if(!item)return;
  backLabel();tutorial=item.tutorial;exploration=item.exploration;restoreLab(item.lab);
  if(item.area)statView.restore(item.area);
+ if(item.time!==null){movie.pause();if(Math.abs(movie.currentTime-item.time)>.02)movie.currentTime=item.time}
  [fx,fy,ft,view,showB]=item.hero;stopFlow();paintFlow();
  requestAnimationFrame(()=>{
   item.el.focus({preventScroll:true});scrollTo({top:scrollY+item.el.getBoundingClientRect().top-item.top,behavior:'instant'})
  })
 }
 $('returnTo').onclick=()=>history.back();
-addEventListener('popstate',e=>{if(returns.length>(e.state?.returnDepth||0))restoreBack()});
+// A new fragment can also fire popstate. Only a tagged source is a return.
+function discardReturns(){returns.length=0;backLabel()}
+document.addEventListener('click',e=>{
+ if(returns.length&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.target.closest('a[href^="#"]'))discardReturns()
+},true);
+addEventListener('popstate',e=>{
+ if(!returns.length)return;
+ const index=returns.findIndex(item=>item.entry===e.state?.experimentSource);
+ if(index<0){discardReturns();return}
+ returns.length=index+1;
+ restoreBack()
+});
 function resetView(){
  lab.cx=lab.cy=null;lab.pan=false;lab.swipe=false;lab.side=0;lab.invalid=false;lab.detail=false;
  $('zoom').selectedIndex=0;$('curtain').value=50
@@ -154,8 +170,9 @@ function selectPoint(k){
 }
 buttons('guideCases',['Near center','Top left','Rivet'],0,i=>selectPoint(i+1));
 async function allStats(){
- await openStats();
- if(statView)statView.reset();
+ await loadBaseStats();
+ if(!statView){jump('stats');return}
+ statView.reset();
  jump('stats')
 }
 $('swapSample').onclick=()=>{$('sampleSheet').append($('samples'));$('sampleSheet').showModal()};
@@ -301,7 +318,8 @@ function labDraw(a,b,field){
   line(lc,cut,0,cut,320,'white',3);circle(lc,cut,160,11,C);line(lc,cut-4,160,cut+4,160,'white')
  }else draw(startCanvas($('rc'),512,320),b,lab.r);
  let meta=META[lab.n];
- $('labLegend').innerHTML=(legend(field,meta.cap,meta.u)||(field==='b'?'Cross = true endpoint · Blue circle and orange square = predictions':'True shift = 24 px right'))+(lab.n==='scissors'&&field==='error'?' · Most errors < 0.10 px':'')+' · Stripes = no match'+(lab.inner?' · Gray = excluded border':'');
+ const scissorsPair=lab.n==='scissors'&&field==='error'&&!lab.inner&&lab.l===2&&lab.r===4;
+ $('labLegend').innerHTML=(legend(field,meta.cap,meta.u)||(field==='b'?'Cross = true endpoint · Blue circle and orange square = predictions':'True shift = 24 px right'))+(scissorsPair?' · Most errors &lt; 0.10 px':'')+' · Stripes = no match'+(lab.inner?' · Gray = excluded border':'');
 }
 async function renderLab(){
  let id=++labSeq;syncLab();ready=false;statusBox('lab','');

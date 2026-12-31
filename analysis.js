@@ -1,12 +1,33 @@
 'use strict';
 $('uToLab').onclick=()=>{saveBack($('uToLab'),'uncertainty analysis');goStep(1);lab.layer='u';renderLab();jump('compare')};
-const openStats=near('stats',async()=>{
-let data,ext;
- try{[data,ext]=await Promise.all([loadNumbers(),script('assets/extended.js').then(()=>window.EXTENDED)]);statusBox('stats','')}catch(e){statusBox('stats','Could not load statistics',()=>location.reload());return}
+const metric=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
+let baseJob,extendedJob;
+function loadBaseStats(){
+ if(!baseJob)baseJob=loadNumbers().then(data=>{
+  renderBase(data);
+  statusBox('stats','');
+ }).catch(()=>{
+  baseJob=null;
+  statusBox('stats','Could not load the 50-image analysis and timing data.',loadBaseStats);
+ });
+ return baseJob
+}
+function loadExtendedStats(){
+ if(!extendedJob)extendedJob=script('assets/extended.js').then(()=>{
+  renderExtended(window.EXTENDED);
+  statusBox('extended','');statusBox('middlebury','');
+ }).catch(()=>{
+  extendedJob=null;
+  statusBox('extended','Could not load the extended results.',loadExtendedStats);
+  statusBox('middlebury','Could not load the Middlebury results.',loadExtendedStats);
+ });
+ return extendedJob
+}
+function openStats(){return Promise.all([loadBaseStats(),loadExtendedStats()])}
+function renderBase(data){
  const get=(key,g,reg='full')=>data[key].filter(r=>(r.group===g||(key==='per_image'&&g==='all50'))&&r.region===reg);
 const cohorts=['pilot6','extra44','all50'];
 let cohort=2,descSort=false,lastDs=[],lastSix=false;
-const metric=(label,value,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+value+'</strong></div>';
 function dots(el,pts,lo,hi,choose){
  const pos=v=>clamp((v-lo)/(hi-lo)*100,0,100);
  const lanes=Array.from({length:10},()=>[]),margin=16/Math.max(280,el.clientWidth)*100;
@@ -60,7 +81,10 @@ function distribution(){
  ds.forEach(a=>a.v=a.e[4]-a.e[2]);let sorted=ds.map(a=>a.v).sort((a,b)=>a-b),avg=ds.reduce((s,a)=>s+a.v,0)/ds.length,mid=(sorted[ds.length/2-1]+sorted[ds.length/2])/2;
  $('groupRead').innerHTML=metric('Improved',ds.filter(a=>a.v<0).length,'green')+metric('Worsened',ds.filter(a=>a.v>0).length,'orange')+metric('Mean ΔEPE / px',sign(avg))+metric('Median ΔEPE / px',sign(mid));
  $('stats').querySelector('h2').textContent=avg<0&&ds.filter(a=>a.v>0).length>ds.length/2?'Why does mean EPE fall when it rises on most images?':'How do two more updates affect EPE?';
- $('finding').textContent='All '+ds.length+' images carry equal weight. A negative change means lower EPE at step 4.';
+ const withoutMoon=get('leave_one_out',group,reg).find(r=>r.excluded==='fullmoon');
+ $('finding').textContent=group==='all50'&&reg==='full'
+  ?'Across '+ds.length+' images, mean EPE changes by '+sign(avg)+' px from step 2 to step 4. Without Moon, it changes by '+sign(withoutMoon.delta_epe)+' px. Each image has equal weight.'
+  :'All '+ds.length+' images carry equal weight. A negative change means lower EPE at step 4.';
  $('tiles').hidden=six;
  $('sixChart').hidden=!six;
  $('summaryGrid').classList.toggle('six',six);
@@ -245,15 +269,30 @@ function rhoPlot(t){
 buttons('uMetric',['Mean EPE (px)','EPE > 1 px (%)'],0,i=>{metricKey=i?'over1_pct':'epe';qPlot()});
 $('uCase').onchange=qPlot;buttons('uSteps',steps,4,rhoPlot);rhoPlot(4);
 
-// Extended 0..12 iterations, texture diagnostics, and Middlebury non-rigid control
-if(ext){
+}
+
+function renderExtended(ext){
+ const {all50:all,all49_no_moon:others,extra44:extra}=ext.groups;
+ const mb=ext.middlebury,mbS=mb.summary;
+ const early=all.best.slice(1,6).reduce((a,b)=>a+b,0);
+ $('extSummary').textContent=early+' of '+all.count+' images reach their lowest EPE at steps 1–5, including '+all.best[2]+' at step 2. From step 4 to step 12, EPE rises on '+all.wors412+' of '+all.count+' images, including '+others.wors412+' of the '+others.count+' images other than Moon.';
+ const median=step=>ext.timing.find(t=>t.iters===step).median;
+ const start=median(4),end=median(12);
+ $('extTiming').textContent='In a separate timing run on the original six images, median latency rose from '+fix(start,2)+' ms at step 4 to '+fix(end,2)+' ms at step 12 (+'+fix(end-start,2)+' ms, +'+fix((end/start-1)*100,0)+'%). RTX 3050 Laptop GPU · 30 passes per setting. On the new '+extra.count+' images, mean ρ(U, EPE) changed from '+sign(extra.rho[4],3)+' to '+sign(extra.rho[12],3)+'.';
+ function curve(label,title,row,comment=''){
+  const vals=row.epe;
+  let note=[2,4,8,12].map(i=>'Step '+i+' · '+fix(vals[i])).join(' → ')+' px. ';
+  if(row.count)note+=row.imp24+' of '+row.count+' improved from step 2 to 4. '+row.wors412+' of '+row.count+' worsened from step 4 to 12.';
+  else note+='Lowest EPE at step '+row.best+' ('+fix(vals[row.best])+' px). '+comment;
+  return {label,title:title+' · Mean EPE (px)',vals,note}
+ }
  const extOpts=[
-  {label:'All 50',title:'All 50 synthetic-shift images · Mean EPE (px)',vals:ext.groups.all50.epe,note:'Step 2: 0.3440 → Step 4: 0.3330 → Step 8: 0.4581 → Step 12: 0.5156 px (2 improved / 48 worsened from 4 → 12).'},
-  {label:'Excl. Moon (49)',title:'49 images excluding Moon · Mean EPE (px)',vals:ext.groups.all49_no_moon.epe,note:'Step 2: 0.1207 → Step 4: 0.1832 → Step 8: 0.3184 → Step 12: 0.3752 px (1 improved / 48 worsened from 4 → 12).'},
-  {label:'Book',title:'Book cover · Mean EPE (px)',vals:ext.featured.book.epe,note:'Book cover drifts steeply after step 2 (0.1560 → 0.4792 px at step 4) and plateaus near 0.75 px through step 12.'},
-  {label:'Scissors',title:'Scissors · Mean EPE (px)',vals:ext.featured.scissors.epe,note:'Scissors is the lone synthetic-shift image that keeps improving monotonically all the way to step 12 (0.0359 → 0.0204 → 0.0177 px).'},
-  {label:'Flower',title:'Flower · Mean EPE (px)',vals:ext.featured.flower.epe,note:'Flower improves from step 2 to 4 (0.0561 → 0.0360 px) but drifts >10× higher by step 12 (0.3921 px) past the 4-step training horizon.'},
-  {label:'Middlebury (8)',title:'Middlebury 8 real/3D scenes · Mean EPE (px)',vals:ext.middlebury.summary.epe,note:'On real/3D motion, EPE improves through step 4 (0.2537 → 0.2396 px, 7/8 improve) and flattens slightly upward by step 12 (0.2410 px, 6/8 worsen).'}
+  curve('All '+all.count,'All '+all.count+' synthetic shifts',all),
+  curve('Excl. Moon ('+others.count+')',others.count+' images excluding Moon',others),
+  curve('Book','Book cover',ext.featured.book),
+  curve('Scissors','Scissors',ext.featured.scissors,'EPE briefly rises to '+fix(ext.featured.scissors.epe[5])+' px at step 5.'),
+  curve('Flower','Flower',ext.featured.flower),
+  curve('Middlebury ('+mbS.count+')','Middlebury · '+mbS.count+' pairs',mbS)
  ];
  let extIdx=0;
  function drawExtCurve(){
@@ -298,70 +337,51 @@ if(ext){
  $('extZero').onchange=drawExtCurve;
  drawExtCurve();drawExtHist();
 
- // Part 02: Texture & drift diagnosis
- let diagIdx=0;
- function drawDiag(){
-  const mode=diagIdx;
-  if(mode<2){
-   const d=mode===0?ext.diag.all49_no_moon:ext.diag.all50;
-   const lbls=['Step 2','Step 4','Step 12'],max=Math.max(...d.low,...d.high)*1.22;
-   let s=path('M44 26V174H384')+txt(36,30,fix(max,2),M,11,'end')+txt(36,178,'0',M,11,'end');
-   s+=rect(118,8,12,10,'#7fa2e0',2)+txt(135,17,'Low-texture (bottom 25%)',M,11,'start');
-   s+=rect(272,8,12,10,O,2)+txt(289,17,'High-texture (top 25%)',M,11,'start');
-   lbls.forEach((lab,i)=>{
-    const cx=104+i*112,bw=30;
-    const h1=d.low[i]/max*138,h2=d.high[i]/max*138;
-    s+=rect(cx-bw-2,174-h1,bw,h1,'#7fa2e0',3)+txt(cx-bw/2-2,168-h1,fix(d.low[i],3),K,10);
-    s+=rect(cx+2,174-h2,bw,h2,O,3)+txt(cx+bw/2+2,168-h2,fix(d.high[i],3),K,10);
-    s+=txt(cx,194,lab,M,12);
+ const d=ext.diag.all49_no_moon;
+ $('flatRead').textContent='Flat area is the fraction of pixels with gradient magnitude below 5. Its Spearman correlation with the change in EPE from step 2 to 4 is '+sign(ext.diag.all50.rho_flat_d24,3)+' across all '+all.count+' images and '+sign(d.rho_flat_d24,3)+' without Moon. The table shows step 4 EPE for each gradient group and the mean change in flow from step 2 to 4 over the entire overlap.';
+ function drawDiag(six){
+  const keys=six?['book','sheep','teddy','flower','llama','scissors']:['book','scissors','fullmoon'];
+  const bars=six?keys.map(k=>[titleOf(k).split(' ')[0],ext.featured[k].low4,ext.featured[k].high4]):
+   [2,4,12].map((step,i)=>['Step '+step,d.low[i],d.high[i]]);
+  const max=Math.max(...bars.flatMap(([,lo,hi])=>[lo,hi]))*1.18;
+  let s=path('M44 28V174H388')+txt(36,33,fix(max,2),M,11,'end')+txt(36,178,'0',M,11,'end');
+  s+=rect(52,6,12,10,'#7fa2e0',2)+txt(70,15,'Gradient ≤ Q25',M,11,'start');
+  s+=rect(183,6,12,10,O,2)+txt(201,15,'Gradient ≥ Q75',M,11,'start')+txt(385,15,'EPE (px)',M,11,'end');
+  bars.forEach(([label,lo,hi],i)=>{
+   const cx=48+(i+.5)*336/bars.length,bw=six?18:34;
+   [lo,hi].forEach((value,j)=>{
+    const x=j?cx+2:cx-bw-2,h=value/max*138;
+    s+=rect(x,174-h,bw,h,j?O:'#7fa2e0',3);
+    if(!six||(j&&value>.2))s+=txt(x+bw/2,168-h,fix(value,six?2:3),K,10);
    });
-   $('diagChart').innerHTML='<svg viewBox="0 0 400 208">'+s+'</svg>';
-   $('diagRead').textContent=mode===0
-    ?('Excluding Moon (49 images), high-texture pixels have higher error and larger 2→4 drift (+0.0701 px) than low-texture pixels (+0.0469 px). High-texture pixels worsen on '+d.high_wors+'/49 images vs. '+d.low_wors+'/49 for low-texture.')
-    :('Across all 50 images, Moon inflates both quartiles via its 96.8% flat dark sky, yet high-texture pixels still exceed low-texture error at steps 4 and 12 ('+fix(d.high[1],4)+' vs. '+fix(d.low[1],4)+' px at step 4).');
-  }else{
-   const keys=['book','sheep','teddy','flower','llama','scissors'];
-   const max=Math.max(...keys.flatMap(k=>[ext.featured[k].low4,ext.featured[k].high4]))*1.18;
-   let s=path('M44 26V174H388')+txt(36,30,fix(max,2),M,11,'end')+txt(36,178,'0',M,11,'end');
-   s+=rect(118,8,12,10,'#7fa2e0',2)+txt(135,17,'Low-texture EPE (Step 4)',M,11,'start');
-   s+=rect(272,8,12,10,O,2)+txt(289,17,'High-texture EPE (Step 4)',M,11,'start');
-   keys.forEach((k,i)=>{
-    const f=ext.featured[k],cx=76+i*54,bw=18;
-    const h1=f.low4/max*138,h2=f.high4/max*138;
-    s+=rect(cx-bw-1,174-h1,bw,h1,'#7fa2e0',2)+rect(cx+1,174-h2,bw,h2,O,2);
-    if(f.high4>0.2)s+=txt(cx+bw/2+1,168-h2,fix(f.high4,2),K,10);
-    s+=txt(cx,194,titleOf(k).split(' ')[0],M,11);
-   });
-   $('diagChart').innerHTML='<svg viewBox="0 0 400 208">'+s+'</svg>';
-   $('diagRead').textContent='On Book cover, step 4 error on the marbled pattern (0.7454 px) is 3.6× larger than on the flat yellow desk (0.2056 px), with 2→4 drift (+0.281, +0.211) px across both axes.';
-  }
-  const arch=['book','scissors','fullmoon'];
-  $('diagTable').innerHTML=table(['Scene','Flat','Low 4','High 4','2→4 drift','Step 12'],arch.map(k=>{
+   s+=txt(cx,194,label,M,six?10:12);
+  });
+  $('diagChart').innerHTML='<svg viewBox="0 0 400 208">'+s+'</svg>';
+  const book=ext.featured.book;
+  $('diagRead').textContent=six?
+   'On Book, step 4 EPE is '+fix(book.high4)+' px for high-gradient pixels and '+fix(book.low4)+' px for low-gradient pixels. The chart and table show the original six images.':
+   'Across '+d.count+' images with distinct thresholds, mean EPE rose by '+fix(d.delta24[1])+' px in the high-gradient group and '+fix(d.delta24[0])+' px in the low-gradient group from step 2 to step 4. The table shows three reference cases.';
+  const tex=v=>v===null?'N/A':fix(v,3);
+  $('diagTable').innerHTML=table(['Scene','Flat','Low 4','High 4','Mean (Δu, Δv) / px','Step 12'],keys.map(k=>{
    const f=ext.featured[k];
-   return [titleOf(k),fix(f.flat_pct,1)+'%',fix(f.low4,3),fix(f.high4,3),'('+sign(f.drift24[0],2)+', '+sign(f.drift24[1],2)+')',fix(f.epe[12],3)]
+   return [titleOf(k),fix(f.flat_pct,1)+'%',tex(f.low4),tex(f.high4),'('+sign(f.drift24[0],2)+', '+sign(f.drift24[1],2)+')',fix(f.epe[12],3)]
   }));
  }
- buttons('diagMode',['49 images (excl. Moon)','All 50 images','Original 6 breakdown'],0,i=>{diagIdx=i;drawDiag()});
- drawDiag();
+ buttons('diagMode',[d.count+' images (excl. Moon)','Original 6 breakdown'],0,drawDiag);
+ drawDiag(0);
 
- // Panel 5: Middlebury non-rigid ground-truth control
- const mb=ext.middlebury,mbS=mb.summary;
+ const countLabel=(value,reference)=>value+' / '+mbS.count+' <small>vs. All '+all.count+' · '+reference+'/'+all.count+'</small>';
+ const newLabel=value=>' <small>vs. New '+extra.count+' · '+value+'</small>';
  $('mbCompare').innerHTML=
-  metric('Step 2 → 4 improved',mbS.imp24+' / '+mbS.count+' <small>vs. 24/50</small>','green')+
-  metric('Step 4 → 12 worsened',mbS.wors412+' / '+mbS.count+' <small>vs. 48/50</small>','orange')+
-  metric('Step 4 mean ρ(U, EPE)',sign(mbS.rho[4],3)+' <small>vs. −0.092</small>','blue')+
-  metric('U↓ & EPE↑ (2 → 4)',fix(mbS.u_down_e_up,2)+'% <small>vs. 27.13%</small>','orange');
+  metric('Step 2 → 4 improved',countLabel(mbS.imp24,all.imp24),'green')+
+  metric('Step 4 → 12 worsened',countLabel(mbS.wors412,all.wors412),'orange')+
+  metric('Step 4 mean ρ(U, EPE)',sign(mbS.rho[4],3)+newLabel(sign(extra.rho[4],3)),'blue')+
+  metric('U↓ & EPE↑ (2 → 4)',fix(mbS.u_down_e_up,2)+'%'+newLabel(fix(extra.u_down_e_up,2)+'%'),'orange');
+ const negative=mb.scenes.filter(r=>r.rho[4]<0).map(r=>r.name);
+ $('mbConclusion').textContent='From step 2 to 4, EPE fell on '+mbS.imp24+' of '+mbS.count+' pairs and the mean fell from '+fix(mbS.epe[2])+' to '+fix(mbS.epe[4])+' px. From step 4 to 12, EPE rose on '+mbS.wors412+' pairs, but the mean moved only from '+fix(mbS.epe[4])+' to '+fix(mbS.epe[12])+' px.';
+ $('mbUncertainty').textContent='U is nonnegative. At step 4, its correlation with EPE was positive in '+mbS.rho_pos[4]+' scenes and negative in '+negative.length+' ('+negative.join(', ')+'). From step 2 to 4, the percentage of valid pixels where U fell and EPE rose averaged '+fix(mbS.u_down_e_up,2)+'% across the '+mbS.count+' scenes.';
+ $('takeaway').textContent='For Spring-S, two extra updates helped '+all.imp24+' of '+all.count+' shifted pairs and '+mbS.imp24+' of '+mbS.count+' Middlebury pairs. Lower uncertainty alone did not guarantee a more accurate prediction.';
  let mbMode=0,mbPick=0;
- const mbNotes={
-  Dimetrodon:'Smooth non-rigid creature motion (max 4.7 px): improves to step 4 (0.1328 px) then drifts slightly; U is negatively correlated (ρ = −0.192).',
-  Grove2:'3D tree parallax with thin branches (max 5.0 px): best at step 4 (0.1489 px); U remains positively correlated (ρ = +0.213).',
-  Grove3:'Heavy foliage occlusion & large 3D motion (max 18.6 px): keeps improving gently through step 12 (0.4732 px) with strong positive ρ = +0.358.',
-  Hydrangea:'Rotating 3D petals (max 11.1 px): only Middlebury scene that slightly worsens 2→4 (0.1967 → 0.1976 px), yet highest U correlation (ρ = +0.468).',
-  RubberWhale:'Real captured multi-object toys (max 4.6 px): improves 2→4 (0.1227 → 0.1203 px), worsens by step 12 (0.1258 px); ρ = −0.081.',
-  Urban2:'Large-displacement 3D city parallax (max 22.2 px): largest benefit from extra steps (0.3004 → 0.2719 → 0.2543 px) with ρ = +0.384.',
-  Urban3:'Complex urban occlusions (max 17.6 px): strong 2→4 gain (0.3586 → 0.3171 px), peaks at step 5, then drifts slightly; ρ = +0.276.',
-  Venus:'Slanted 3D planes (max 9.4 px): improves 2→4 (0.2632 → 0.2539 px) then edges up to 0.2583 px at step 12; ρ = −0.079.'
- };
  function drawMb(){
   const sc=mb.scenes;
   let s='';
@@ -374,12 +394,24 @@ if(ext){
     const y=38+i*24,x2=X(r.epe[2]),x4=X(r.epe[4]),x12=X(r.epe[12]);
     s+='<g class="mbRow'+(i===mbPick?' lit':'')+'" data-mb="'+i+'">';
     s+=rect(2,y-11,384,22,i===mbPick?'#eef4ff':'transparent',5);
-    s+=txt(88,y+4,r.name,i===mbPick?C:K,12,'end');
+    s+=txt(88,y+4,r.name,K,12,'end');
     s+=path('M'+Math.min(x2,x4,x12)+' '+y+'H'+Math.max(x2,x4,x12),'#8ba1c5',2.2);
     s+=dot(x2,y,4.2,C)+rect(x4-3.8,y-3.8,7.6,7.6,O);
     s+='<polygon points="'+x12+','+(y-4.5)+' '+(x12+4.5)+','+y+' '+x12+','+(y+4.5)+' '+(x12-4.5)+','+y+'" fill="'+K+'"/>';
     s+='</g>';
    });
+  }else if(mbMode===1){
+   const limit=Math.ceil(100*Math.max(...sc.flatMap(r=>r.delta.map(Math.abs))))/100;
+   const X=v=>238+v/limit*134;
+   s+=rect(98,6,12,8,C,2)+txt(116,14,'2 → 4',K,11,'start')+rect(166,6,12,8,O,2)+txt(184,14,'4 → 12',K,11,'start')+txt(372,14,'ΔEPE (px)',M,11,'end');
+   s+=path('M104 228H372')+txt(104,243,sign(-limit,2),M,11)+txt(238,243,'0',M,11)+txt(372,243,sign(limit,2),M,11);
+   sc.forEach((r,i)=>{
+    const y=38+i*24;
+    s+='<g class="mbRow" data-mb="'+i+'">'+rect(2,y-11,384,22,'transparent',5)+txt(88,y+4,r.name,K,12,'end');
+    r.delta.forEach((v,j)=>{const x=X(v);s+=rect(Math.min(x,238),y+(j?1:-8),Math.abs(x-238),7,j?O:C,1)});
+    s+='</g>';
+   });
+   s+=path('M238 24V228',M,1);
   }else{
    const X=v=>238+v*134;
    s+=txt(96,14,'Step 4 Spearman ρ(U, EPE) · Blue > 0, Orange ≤ 0',M,11,'start');
@@ -388,30 +420,37 @@ if(ext){
     const y=38+i*24,v=r.rho[4],x=X(v),col=v>0?C:O;
     s+='<g class="mbRow'+(i===mbPick?' lit':'')+'" data-mb="'+i+'">';
     s+=rect(2,y-11,384,22,i===mbPick?'#eef4ff':'transparent',5);
-    s+=txt(88,y+4,r.name,i===mbPick?C:K,12,'end');
+    s+=txt(88,y+4,r.name,K,12,'end');
     s+=rect(Math.min(238,x),y-5,Math.abs(x-238),10,col,2)+txt(v>0?x+6:x-6,y+4,sign(v,3),col,11,v>0?'start':'end');
     s+='</g>';
    });
   }
   $('mbChart').innerHTML='<svg viewBox="0 0 390 252">'+s+'</svg>';
   $('mbTable').innerHTML=table(['Scene','Max GT','Step 2','Step 4','Step 12','Best','ρ₄'],sc.map(r=>[
-   r.name,fix(r.max_gt,1)+' px',fix(r.epe[2]),fix(r.epe[4]),fix(r.epe[12]),String(r.best),sign(r.rho[4],3)
+   '<button type="button">'+r.name+'</button>',fix(r.max_gt,1)+' px',fix(r.epe[2]),fix(r.epe[4]),fix(r.epe[12]),String(r.best),sign(r.rho[4],3)
   ]));
   function pickMb(k){
    mbPick=k;
    const r=sc[k];
-   $('mbRead').textContent=r.name+' ('+r.w+'×'+r.h+') · '+mbNotes[r.name];
-   $$('#mbChart .mbRow').forEach((el,j)=>{el.classList.toggle('lit',j===k);el.querySelector('rect').setAttribute('fill',j===k?'#eef4ff':'transparent')});
-   $$('#mbTable tbody tr').forEach((tr,j)=>tr.classList.toggle('lit',j===k));
+   const category=r.name==='Venus'?'Stereo':/^(Grove|Urban)/.test(r.name)?'Synthetic':'Hidden texture';
+   $('mbRead').textContent=r.name+' · '+category+' · '+r.w+'×'+r.h+'. EPE changed by '+sign(r.delta[0])+' px from step 2 to 4 and '+sign(r.delta[1])+' px from step 4 to 12. Lowest EPE at step '+r.best+' ('+fix(r.epe[r.best])+' px).';
+   $$('#mbChart .mbRow').forEach((el,j)=>{
+    el.classList.toggle('lit',j===k);
+    el.querySelector('rect').setAttribute('fill',j===k?'#eef4ff':'transparent');
+    el.querySelector('text').setAttribute('fill',j===k?C:K)
+   });
+   $$('#mbTable tbody tr').forEach((tr,j)=>{
+    tr.classList.toggle('lit',j===k);tr.querySelector('button').setAttribute('aria-pressed',String(j===k))
+   });
   }
   $$('#mbChart .mbRow').forEach((g,j)=>{g.style.cursor='pointer';g.onclick=()=>pickMb(j)});
   $$('#mbTable tbody tr').forEach((tr,j)=>{tr.style.cursor='pointer';tr.onclick=()=>pickMb(j)});
   pickMb(mbPick);
  }
- buttons('mbMetric',['EPE: Steps 2 → 4 → 12','Uncertainty ρ(U, EPE)'],0,i=>{mbMode=i;drawMb()});
+ buttons('mbMetric',['EPE at steps 2, 4, 12','ΔEPE','Uncertainty ρ(U, EPE)'],0,i=>{mbMode=i;drawMb()});
  drawMb();
 }
-});
+near('stats',openStats);
 near('uncertainty',openStats);
 near('cost',openStats);
 near('extended',openStats);

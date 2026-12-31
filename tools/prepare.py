@@ -1,13 +1,13 @@
 """Package only local, measured pilot outputs. Browser scripts work over file:// too."""
 from pathlib import Path
-import numpy as np, os, csv, base64, json, shutil, sys, zipfile
+import numpy as np, os, csv, base64, json, shutil
+from bundles import build
+from experiments.samples import grab, names
 from PIL import Image
 import cv2 as cv
 site=Path(__file__).resolve().parents[1]
 p=site.parent/'pilot'
 os.chdir(p)
-sys.path.insert(0,str(p))
-from samples import grab,names
 R=p/'results'
 D=p/'supplement/data'
 F=p/'supplement/figures'
@@ -32,7 +32,10 @@ for n in ['real','motion']+names+['fullmoon']:
     with np.load((R if simple else D/'raw')/(n+'.npz')) as pack:
         f,u=pack['flow'],pack['uncertainty']
     _,h,w,_=f.shape
-    info=dict(w=w,h=h,u=float(np.percentile(u,99)),cap=float(max(1,np.percentile(np.linalg.norm(f[-1],axis=-1),98))) if simple else 28)
+    # Keep interpolation in double precision across NumPy versions.
+    u99 = float(np.percentile(u, np.float64(99)))
+    cap = float(max(1, np.percentile(np.linalg.norm(f[-1], axis=-1), np.float64(98)))) if simple else 28
+    info=dict(w=w,h=h,u=u99,cap=cap)
     meta[n]=info
     for side in ['a','b']:
         src=R/(n+'_'+side+'.png') if simple else F/n/(side+'.png') if n=='fullmoon' else D/'raw'/(n+'_'+side+'.png')
@@ -74,12 +77,6 @@ for i,c in enumerate([231,175,105,47,13],1):
 assert bins.min()>0
 dump(A/'book'/'bins.js','window.BOOK_BINS',encode(bins))
 dump(A/'numbers.js','window.TABLES',tables)
-with zipfile.ZipFile(A/'measurements.zip','w',zipfile.ZIP_DEFLATED) as z:
-    for f in [*D.glob('*.csv'),D/'environment.json',R/'sea.csv',R/'check.csv',R/'sea.json',R/'benchmark.csv']:
-        z.write(f,f.name)
-with zipfile.ZipFile(A/'experiment-code.zip','w',zipfile.ZIP_DEFLATED) as z:
-    for f in [p/'common.py',p/'samples.py',p/'sea_test.py',p/'check_motion.py',p/'manifest.txt',*D.parent.glob('*.py'),p/'repos/sea/LICENSE']:
-        z.write(f,str(f.relative_to(p)))
-    z.writestr('README.txt','Experiment scripts for the local pilot project. Requires the original pilot tree, weights, GrabCut and the SEA-RAFT repository at 9137517ba24e628442aec097d3afe71d03503b75. Run supplement/run.py then analyze.py, review.py and charts.py. No weights or sources of third-party datasets included.')
 shutil.copyfile(p/'repos/sea/LICENSE',A/'LICENSE.txt')
+build(p,A)
 print('Prepared',len(meta),'scenes')

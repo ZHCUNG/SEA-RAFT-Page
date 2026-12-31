@@ -1,0 +1,4 @@
+d6a75e47f2630ba6c354ce84a322e24c3d9def668a6956f340a054b9a3211908  weights/spring-S.safetensors
+2ff97d2215d135741e21ab0d93965e8e8dd53805f73131362f5a15568c657255  inputs/GrabCut.zip
+dc7afbab15a7da40b52d633f825191bf693e227320bb624546ed9f2f8d668e50  inputs/middlebury/other-color-twoframes.zip
+e967b729cc47a493b3226515e0172224e503f7b14a54f97660f8d5f745632ab9  inputs/middlebury/other-gt-flow.zip
