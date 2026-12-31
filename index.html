@@ -265,8 +265,8 @@
 </div>
 <div class="takeaway" id="takeaway"></div>
 <p class="caption">50 GrabCut +24 px pairs · 8 Middlebury flow pairs · SEA-RAFT-S (Spring checkpoint)</p>
-<div id="video" class="subhead"><div class="eyebrow"><span>07</span>Video</div><h2>The experiments in 55 seconds</h2>
-<video aria-label="SEA-RAFT experiment video with English captions" controls muted playsinline preload="none" data-poster="assets/poster.webp" src="assets/experiments.mp4"></video>
+<div id="video" class="subhead"><div class="eyebrow"><span>07</span>Video</div><h2>From one pixel to the full study</h2>
+<video aria-label="SEA-RAFT experiment video with English narration and captions" controls playsinline preload="none" data-poster="assets/poster.webp" src="assets/experiments.mp4"></video>
 <p id="movieError" role="status"></p><div class="movieTools"><div id="chapters" class="row"></div><button id="revisit" class="quiet">Open this experiment ↑</button></div><p id="sub" class="srOnly" aria-live="polite"></p><details><summary>Video captions</summary><ol id="transcript"></ol></details></div></section>
 <section class="band tinted" id="resources"><div class="wrap">
 <div class="eyebrow"><span>08</span>Reproduction</div>
@@ -275,7 +275,7 @@
 <div class="actions"><a class="primary" download href="assets/measurements.zip"><i data-i="download"></i>Data ZIP</a><a download href="assets/experiment-code.zip">Scripts ZIP</a><a href="https://huggingface.co/MemorySlices/Tartan-C-T-TSKH-spring540x960-S/tree/main">Model weights ↗</a><a href="assets/experiments.mp4" download>Video MP4</a></div>
 <details><summary>Setup and credits</summary>
 <p>Extract both archives into one directory. Run <code>python verify.py</code> to check the published results using only the Python standard library. To repeat inference, follow the setup instructions in the Scripts ZIP and run <code>python reproduce.py</code> with a CUDA GPU.</p>
-<p><a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75">Princeton Vision & Learning Lab · SEA-RAFT</a> provided the model and <a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75/custom">dog image pair</a>. We used 50 <a href="https://github.com/uncbiag/SimpleClick#datasets">GrabCut images</a> for the synthetic shifts, scored the moving bear separately and tested eight <a href="https://vision.middlebury.edu/flow/data/">Middlebury pairs</a> (Baker et al., IJCV 2011). Image rights remain with their owners. <a href="assets/LICENSE.txt">Upstream code license</a></p>
+<p><a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75">Princeton Vision & Learning Lab · SEA-RAFT</a> provided the model and <a href="https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75/custom">dog image pair</a>. We used 50 <a href="https://github.com/uncbiag/SimpleClick#datasets">GrabCut images</a> for the synthetic shifts, scored the moving bear separately and tested eight <a href="https://vision.middlebury.edu/flow/data/">Middlebury pairs</a> (Baker et al., IJCV 2011). Image rights remain with their owners. Video narration uses the open-source <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a> voice model (Apache 2.0, voice <code>af_heart</code>). <a href="assets/LICENSE.txt">Upstream code license</a></p>
 <p class="small">Windows · RTX 3050 Laptop 4 GB · PyTorch 2.6.0+cu118 · FP32 · TF32 off · Batch size 1</p>
 <p class="small">Dog image pair · Four updates · Six warm-up runs and 30 timed runs with CUDA synchronization. Timings exclude file access and data loading. Peak memory refers to GPU memory allocated by PyTorch.</p>
 <table><tr><th>Width × height</th><th>Median (ms)</th><th>P90 (ms)</th><th>Peak (MiB)</th></tr><tr><td>512 × 288</td><td>87.20</td><td>88.78</td><td>140.63</td></tr><tr><td>768 × 432</td><td>189.25</td><td>192.27</td><td>328.95</td></tr></table>

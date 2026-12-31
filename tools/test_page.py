@@ -295,10 +295,11 @@ def audit(browser,w):
         snap('deltas','#realCheck')
         click('#mbMetric button:last-child');check('mbChart','Hydrangea')
         click('#mbMetric button:first-child');snap('middlebury','#realCheck')
-        for i,sec in enumerate([0,6,12,18,26,34,41,48]):
+        assert not t.eval_on_selector('video','v=>v.muted')
+        for i,sec in enumerate([0,11,21,32,45,61,78,98,116,138,161]):
             click(f'#chapters button:nth-child({i+1})')
             t.wait_for_function('s=>document.querySelector("video").currentTime>=s+.12',arg=sec)
-            assert t.eval_on_selector('video','v=>Math.abs(v.duration-55)<.01')
+            assert t.eval_on_selector('video','v=>Math.abs(v.duration-185)<.05')
         snap('film','#video')
         click('#revisit');check('timeRead','104.26')
         snap('foot','#resources')

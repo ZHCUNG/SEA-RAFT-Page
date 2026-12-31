@@ -20,7 +20,7 @@ Key highlights on the page:
 - **Eight Middlebury flow pairs**. We evaluated three hidden-texture, four synthetic and one stereo pair. EPE fell on 7/8 pairs from step 2 to 4, then rose on 6/8 from step 4 to 12. The latter change was small on average (0.2396 → 0.2410 px). At step 4, Spearman’s ρ between U and EPE averaged +0.168, positive in five scenes and negative in three. From step 2 to 4, the fraction of valid pixels with lower U and higher EPE averaged 21.51% across the eight scenes.
 - **Method and paper results**. Explore the architecture, four-level correlation lookup, mixture of Laplace loss, camera motion and selected accuracy and latency results from Tables 1–5. The interactive Table 3 comparison includes six reference models under 400 ms.
 - **Latency and uncertainty**. Median inference time rose from 81.92 to 104.26 ms (+22.34 ms) between steps 2 and 4. In a separate run it rose from 91.29 to 166.47 ms (+75.17 ms, +82%) between steps 4 and 12. Both runs timed six images on an RTX 3050 Laptop GPU (512 × 320, FP32). On the new 44 images the fraction of valid pixels with lower U and higher EPE from step 2 to 4 averaged 27.13%.
-- **55-second captioned walkthrough video:** Eight chaptered segments linked directly back to the corresponding interactive experiments.
+- **Narrated & captioned walkthrough video (3:05):** Eleven chaptered segments (*From one pixel to the full study*) with open-source English voiceover (Kokoro-82M, Apache 2.0) covering the flow demo, Book/Scissors lab, 50-image Moon leave-one-out, steps 0–12 & gradient diagnostics, uncertainty `U`, eight Middlebury pairs, and latency/takeaway—each linked directly back to its interactive experiment.
 
 ## Quick Start
 
@@ -48,8 +48,8 @@ No build step or frontend package installation is required—the page uses vanil
    Interactive charts and summaries covering the ablation study (Table 4), Sintel/KITTI accuracy-vs-latency comparisons against RAFT, GMA, RPKNet, GMFlow+, SKFlow, and FlowFormer++ with an `M vs. L zoom` view (Table 3 & Table 5), Spring test set baselines (Table 1 & [Spring leaderboard](https://www.spring-benchmark.org/132/)), and TartanAir pretraining gains on Sintel (Table 2).
 5. **Further Analysis (`#stats`)**  
    Tile grids and a sortable per-image table across all 50 paired-crop images, leave-one-out sensitivity checks, shift-size comparisons (original 6 images), inference latency benchmarks, within-image / cross-image uncertainty `U` analyses, **extended 0–12 iteration trajectories & texture/drift diagnostics (`#extended`)**, and the **eight Middlebury pairs with ground truth (`#realCheck`)**.
-6. **55-Second Experiment Video (`#video`)**  
-   Eight chaptered segments. At 34 s the scissors view uses the unified 0–1 px error scale, switching to the 0–0.10 px detail scale at 36 s. Pause and click **Open this experiment** to jump straight to the corresponding section, then use the floating return button to restore playback position.
+6. **Narrated Walkthrough Video (`#video`, *From one pixel to the full study*)**  
+   Eleven chaptered segments (185 s) with open-source Kokoro-82M English voiceover and captions. Direction transitions from the dog’s nose to the road at 00:16, Scissors switches from the 0–1 px error scale to the 0–0.10 px detail scale at 01:10, and Steps 0–12 switches from the best-step histogram to gradient thresholds at 01:47. Pause and click **Open this experiment** to jump straight to the matching section and state, then use the floating return button to restore playback position.
 7. **Reproduction & Resources (`#resources`)**  
    Downloadable [measurements.zip](./assets/measurements.zip), [experiment-code.zip](./assets/experiment-code.zip), [experiments.mp4](./assets/experiments.mp4), hardware timing summary, credits, and BibTeX citation.
 
@@ -89,7 +89,7 @@ SEA-RAFT-Page/
     ├── experiments/    # Source of the experiment scripts download
     ├── bundles.py      # Packages both downloads and regenerates extended.js
     ├── prepare.py      # Rebuilds assets/ from sibling ../pilot outputs (overwrites assets)
-    ├── movie.py        # Renders assets/experiments.mp4 via Pillow + Arial + ffmpeg
+    ├── movie.py        # Renders assets/experiments.mp4 via Pillow + ffmpeg with Kokoro-82M voiceover
     ├── test_page.py    # Playwright Chromium desktop regression suite
     └── test_release.py # HTTP subpath, navigation, video, downloads and failed requests
 ```
@@ -122,4 +122,5 @@ If you reference SEA-RAFT, please cite the original ECCV 2024 paper:
 - Model, upstream implementation ([`princeton-vl/SEA-RAFT`](https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75)), and dog image pair: **Princeton Vision & Learning Lab**. Upstream code license (BSD 3-Clause) is included in [assets/LICENSE.txt](./assets/LICENSE.txt).
 - The [upstream dog image pair](https://github.com/princeton-vl/SEA-RAFT/tree/9137517ba24e628442aec097d3afe71d03503b75/custom) illustrates predictions without ground truth. Synthetic shifts use 50 [GrabCut images](https://github.com/uncbiag/SimpleClick#datasets). The moving-bear case uses the teddy mask and is evaluated separately. Image rights remain with their owners.
 - The eight [Middlebury flow pairs](https://vision.middlebury.edu/flow/data/) come from S. Baker, D. Scharstein, J. P. Lewis, S. Roth, M. J. Black, and R. Szeliski, *A Database and Evaluation Methodology for Optical Flow*, IJCV 2011. The page and data archive include numerical results for each scene. Obtain the input images and flow files from the benchmark.
+- **Video narration:** Synthesized offline with the open-source [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voice model (Apache 2.0, `kokoro-onnx` v1.0, voice `af_heart`).
 - **Public release notice:** Verify usage and attribution terms for the authors' sample images, GrabCut images, and derived visual assets before public distribution.

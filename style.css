@@ -867,8 +867,10 @@ select:disabled:hover{border-color:#d6ddeb;color:var(--muted);background:#f3f5fa
  #rho .track{margin-bottom:40px}
  .uConclusion{margin-top:24px}
  /* Keep the controls and chapter links in view at the video anchor. */
- #video video{max-width:clamp(640px,calc((100dvh - var(--header-height) - 222px) * 16 / 9),100%);max-height:none}
- #video .movieTools{justify-content:center}
+ #video video{max-width:clamp(600px,calc((100dvh - var(--header-height) - 268px) * 16 / 9),100%);max-height:none}
+ #video .movieTools{justify-content:center;gap:10px 20px;margin-top:16px}
+ #video #chapters{max-width:780px}
+ #video #chapters button{padding:5px 10px;min-height:34px}
  #resources{padding-top:68px}
 }
 

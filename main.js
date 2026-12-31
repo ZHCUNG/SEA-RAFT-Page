@@ -289,13 +289,27 @@ if(motionOK&&!location.hash){
  },{threshold:.8});
  preview.observe(document.querySelector('.photoPair'));
 }
-const movie=document.querySelector('video'),cuts=[0,6,12,18,26,34,41,48],
-subs=['The model predicts a shift of 1.12 px left and 10.73 px up at the dog’s nose.','Hue shows direction. Lighter colors indicate less motion.','The bear moves 28 px right. We score only matching foreground pixels.','All five predictions estimate the same endpoint for the same pair of frames.','At the center of the book, the error rises from 0.2045 to 0.9631 px.','For the scissors, mean error falls from 0.0359 to 0.0204 px.','With a 24 px shift to the right, 24 images improve and 26 get worse.','Two more updates cost 22.34 ms on the original six images. Gains vary by scene.'];
+const movie=document.querySelector('video'),cuts=[0,11,21,32,45,61,78,98,116,138,161],
+roadAt=16.368,detailAt=70.379,textureAt=107.565,
+fmtTime=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'),
+subs=[
+ 'At the dog’s nose, SEA-RAFT predicts a shift of 1.12 px left and 10.73 px up.',
+ 'Hue shows direction and lighter colors indicate less motion; the road stays nearly still.',
+ 'The bear moves 28 px right. We score only matching foreground pixels.',
+ 'On a 24 px paired crop, all five predictions estimate the same endpoint for the same frames.',
+ 'On the book cover, center EPE rises from 0.2045 to 0.9631 px (mean 0.1560 to 0.4792 px).',
+ 'For the scissors, mean EPE falls from 0.0359 to 0.0204 px; the 0.10 px scale reveals fine gains.',
+ 'Across 50 images, 24 improve and 26 worsen; excluding Moon flips mean ΔEPE from −0.0110 to +0.0625 px.',
+ 'From step 4 to 12, EPE rises on 48 of 50 images; across 49 images, high-gradient pixels drift more.',
+ 'On the book center pixel, U drops from 0.0571 to 5.86 × 10⁻⁶ while EPE rises; across 44 images, U↓ & EPE↑ hits 27.13%.',
+ 'On eight Middlebury pairs, 7 of 8 improve (step 2 → 4), 6 edge up (step 4 → 12), and 21.51% show U↓ & EPE↑.',
+ 'Two extra updates add 22.34 ms (2 → 4), and 4 → 12 adds 75.17 ms in a separate run; lower U alone is unreliable.'
+];
 let chapter=0;
-buttons('chapters',['Nose','Direction','Bear','Endpoint','Book','Scissors','Images','Timing'].map((s,i)=>'00:'+String(cuts[i]).padStart(2,'0')+' '+s),0,i=>{movie.currentTime=cuts[i];movie.play().catch(()=>$('movieError').textContent='Use the video controls to start playback.')});
+buttons('chapters',['Nose','Direction','Bear','Endpoint','Book','Scissors','50 Images','Steps 0–12','Uncertainty','Middlebury','Timing'].map((s,i)=>fmtTime(cuts[i])+' '+s),0,i=>{movie.currentTime=cuts[i];movie.play().catch(()=>$('movieError').textContent='Use the video controls to start playback.')});
 movie.ontimeupdate=movie.onseeked=()=>{
  chapter=Math.max(0,cuts.findLastIndex(s=>movie.currentTime>=s));active('chapters',chapter);
- $('sub').textContent=subs[chapter]+(chapter===5?(movie.currentTime>=36?' Detail scale 0–0.10 px. Predictions are unchanged.':' Shared scale 0–1 px.'):'');
+ $('sub').textContent=subs[chapter]+(chapter===5?(movie.currentTime>=detailAt?' Detail scale 0–0.10 px. Predictions are unchanged.':' Shared scale 0–1 px.'):'');
 };
 movie.onplaying=()=>{$('movieError').textContent=''};
 movie.onerror=()=>{$('movieError').textContent='Video unavailable. Read the captions below or download the MP4.'};
@@ -303,17 +317,25 @@ playGuard(movie,()=>movie.pause());
 $('sub').textContent=subs[0];$('transcript').innerHTML=subs.map(s=>'<li>'+s+'</li>').join('');
 $('revisit').onclick=async()=>{
  movie.pause();
- const at=movie.currentTime;chapter=cuts.findLastIndex(s=>at>=s);
- saveBack($('revisit'),'video at '+Math.floor(at)+' s');
+ const at=movie.currentTime;chapter=Math.max(0,cuts.findLastIndex(s=>at>=s));
+ saveBack($('revisit'),'video at '+fmtTime(Math.floor(at)));
  if(chapter<2){
-  // Direction follows the nose for 3.7 s before switching to the road in movie.py.
-  const road=chapter===1&&at>cuts[1]+3.7;
+  // Direction follows the nose before switching to the road in movie.py.
+  const road=chapter===1&&at>=roadAt;
   setSide(true);preset(road?2:1,4,chapter?'flow':'b');jump('flow')
  }
  else if(chapter===2){$('truthMode').lastChild.click();$('truthViews').firstChild.click();jump('truthBlock')}
  else if(chapter===3){sample(0,true,false,false)}
- else if(chapter<6){goStep(chapter===4?1:3);if(chapter===5&&at>=36){lab.detail=true;renderLab()};jump('compare')}
+ else if(chapter<6){goStep(chapter===4?1:3);if(chapter===5&&at>=detailAt){lab.detail=true;renderLab()};jump('compare')}
  else if(chapter===6)await allStats();
+ else if(chapter===7){
+  await loadExtendedStats();
+  const tab=$('extTab').children[at>=textureAt?1:0];
+  if(tab)tab.click();
+  jump('extended')
+ }
+ else if(chapter===8){await loadBaseStats();jump('uncertainty')}
+ else if(chapter===9){await loadExtendedStats();jump('realCheck')}
  else {
   await loadBaseStats();
   if(!$('timeSteps').lastElementChild){jump('stats');return}

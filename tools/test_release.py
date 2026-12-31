@@ -76,22 +76,28 @@ def exercise(page, url):
     initial = page.evaluate('performance.getEntriesByType("resource").map(x=>x.name)')
     assert not any(s.endswith(('extended.js', 'numbers.js', '.mp4')) for s in initial)
     page.click('nav a[href="#video"]')
-    for seconds, point in [(7.2, '(440, 200)'), (11, '(300, 320)'), (36.7, None)]:
+    for seconds, check_kind in [(12.5, 'nose'), (18.0, 'road'), (72.0, 'scissors'), (109.0, 'texture'), (142.0, 'middlebury')]:
         video_jump(page, seconds)
-        if point:
-            expect(page.locator('#sourceCoord')).to_contain_text(point)
+        if check_kind in ('nose', 'road'):
+            expect(page.locator('#sourceCoord')).to_contain_text('(440, 200)' if check_kind == 'nose' else '(300, 320)')
             expect(page.locator('#views [data-v="flow"]')).to_have_attribute('aria-pressed', 'true')
-        else:
+        elif check_kind == 'scissors':
             expect(page.locator('#labLegend')).to_contain_text('0.10')
             expect(page.locator('#detail')).to_have_text('Use 0–1 px scale')
-        if seconds == 11:
+        elif check_kind == 'texture':
+            expect(page.locator('#extPane1')).to_be_visible()
+            expect(page.locator('#diagRead')).to_contain_text('0.0701')
+        else:
+            expect(page.locator('#mbTable tbody tr')).to_have_count(8)
+            expect(page.locator('#realCheck h3')).to_be_in_viewport()
+        if check_kind == 'road':
             page.go_back()
         else:
             page.click('#returnTo')
         expect(page.locator('#revisit')).to_be_focused()
         expect(page.locator('#revisit')).to_be_in_viewport()
         assert abs(page.locator('video').evaluate('v=>v.currentTime') - seconds) < .05
-    video_jump(page, 48.3)
+    video_jump(page, 162.5)
     expect(page.locator('#cost h3')).to_be_in_viewport()
     page.click('nav a[href="#paper"]')
     check_target(page, 'paper')
@@ -147,7 +153,7 @@ def fault(page, url, script):
     pattern = '**/assets/' + script
     page.route(pattern, lambda route: route.abort())
     page.goto(url + '#video', wait_until='networkidle')
-    video_jump(page, 48.4)
+    video_jump(page, 162.5)
     if script == 'extended.js':
         expect(page.locator('#dist tbody tr')).to_have_count(50)
         expect(page.locator('#timeRead')).to_contain_text('104.26')
