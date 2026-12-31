@@ -148,7 +148,7 @@ function frame(c,img,x,y,q,end,overlay){
  if(B)motionMark(c,x,y,q.u,q.v);else sourceMark(c,x,y);
  if(narrow.matches)return;
  const lx=x<535?656:114,ly=y>230?110:320,r=85;
- c.save();c.setLineDash([6,5]);line(c,px,py,lx,ly,'#ffffffe6');c.restore();
+ c.save();c.setLineDash([6,5]);line(c,px,py,lx,ly,overlay?'#14203940':'#08122380',overlay?3.2:3.4);line(c,px,py,lx,ly,overlay?'#304dc8d9':'#ffffffeb',overlay?1.8:2);c.restore();
  c.save();c.shadowColor='#0a153a70';c.shadowBlur=18;circle(c,lx,ly,r,'#1a273f','white',4);c.restore();
  c.save();c.beginPath();c.arc(lx,ly,r-1,0,Math.PI*2);c.clip();
  if(end&&(q.X<0||q.Y<0||q.X>=768||q.Y>=432)){c.restore();return}
@@ -172,7 +172,7 @@ function playGuard(el,stop){
 }
 const narrow=matchMedia('(max-width:699px)');
 const points=[[420,288],[440,200],[300,320]];
-let fx=420,fy=288,ft=4,view='b',flowSeq=0,timer,teaser,auto=true,showB=false;
+let fx=420,fy=288,ft=4,view='b',flowSeq=0,timer,teaser,auto=true,autoPlaying=false,showB=false;
 function setSide(b){
  showB=b;document.querySelector('.photoPair').classList.toggle('showB',b);
  $('switchA').hidden=!b;
@@ -244,10 +244,10 @@ async function paintFlow(){
  }catch(e){if(seq===flowSeq){stopFlow();document.querySelector('.photoPair').style.visibility='hidden';for(const id of ['pointRead','coordTable','sourceCoord','flowlegend','trail'])$(id).replaceChildren();$('peek').width=1;statusBox('hero','Could not load frames',paintFlow)}}
  finally{clearTimeout(delay)}
 }
-function stopFlow(){auto=false;clearTimeout(teaser);clearInterval(timer);timer=null;setIcon('playFlow','play','Play all five predictions')}
-function startFlow(){
+function stopFlow(){auto=false;autoPlaying=false;clearTimeout(teaser);clearInterval(timer);timer=null;setIcon('playFlow','play','Play all five predictions')}
+function startFlow(fromTeaser=false){
  if(timer){stopFlow();return}
- stopFlow();ft=0;paintFlow();setIcon('playFlow','pause','Pause');
+ stopFlow();autoPlaying=fromTeaser===true;ft=0;paintFlow();setIcon('playFlow','pause','Pause');
  timer=setInterval(()=>{ft++;paintFlow();if(ft>=4)stopFlow()},1000)
 }
 function preset(i,t=4,v=view){
@@ -260,7 +260,7 @@ second.onclick=()=>{stopFlow();$('bTip').hidden=false;setTimeout(()=>$('bTip').h
 $('switchA').onclick=()=>{stopFlow();setSide(false);view='b';paintFlow()};
 $('playFlow').onclick=startFlow;
 $('homeFlow').onclick=()=>{setSide(false);preset(0,4,'b')};
-$$('#views button').forEach(b=>b.onclick=()=>{stopFlow();view=b.dataset.v==='a'?'b':b.dataset.v;setSide(b.dataset.v!=='a');paintFlow()});
+$$('#views button').forEach(b=>b.onclick=()=>{if(autoPlaying&&ft<4)ft=4;stopFlow();view=b.dataset.v==='a'?'b':b.dataset.v;setSide(b.dataset.v!=='a');paintFlow()});
 playGuard(document.querySelector('.photoPair'),()=>{if(timer||teaser)stopFlow()});
 narrow.onchange=()=>{if($('sampleSheet').open)$('sampleSheet').close();setSide(view!=='b'||showB);paintFlow()};
 $('expand').onclick=()=>{
@@ -285,7 +285,7 @@ if(motionOK&&!location.hash){
  const preview=new IntersectionObserver(([entry])=>{
   if(entry.intersectionRatio<.8)return;
   preview.disconnect();
-  if(auto&&!document.hidden)teaser=setTimeout(startFlow,1250);
+  if(auto&&!document.hidden)teaser=setTimeout(()=>startFlow(true),1250);
  },{threshold:.8});
  preview.observe(document.querySelector('.photoPair'));
 }
@@ -306,7 +306,7 @@ subs=[
  'Two extra updates add 22.34 ms (2 → 4), and 4 → 12 adds 75.17 ms in a separate run; lower U alone is unreliable.'
 ];
 let chapter=0;
-buttons('chapters',['Nose','Direction','Bear','Endpoint','Book','Scissors','50 Images','Steps 0–12','Uncertainty','Middlebury','Timing'].map((s,i)=>fmtTime(cuts[i])+' '+s),0,i=>{movie.currentTime=cuts[i];movie.play().catch(()=>$('movieError').textContent='Use the video controls to start playback.')});
+buttons('chapters',['Nose','Direction','Bear','Endpoint','Book','Scissors','50 Images','Steps 0–12','Uncertainty','Middlebury','Timing'].map((s,i)=>'<time>'+fmtTime(cuts[i])+'</time> '+s),0,i=>{movie.currentTime=cuts[i];movie.play().catch(()=>$('movieError').textContent='Use the video controls to start playback.')});
 movie.ontimeupdate=movie.onseeked=()=>{
  chapter=Math.max(0,cuts.findLastIndex(s=>movie.currentTime>=s));active('chapters',chapter);
  $('sub').textContent=subs[chapter]+(chapter===5?(movie.currentTime>=detailAt?' Detail scale 0–0.10 px. Predictions are unchanged.':' Shared scale 0–1 px.'):'');

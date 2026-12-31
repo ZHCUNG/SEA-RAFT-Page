@@ -66,7 +66,7 @@ function stepName(i){return i?'Step '+i:'Initial'}
  $$('#texture g').forEach(g=>g.onclick=()=>$('choices').children[+g.dataset.candidate].click());
  $('calc').textContent='B ('+positions[candidate]+')　(1,1,0,0) · ('+['1,1,0,0','1,0,1,0','0,0,1,1'][candidate]+') / √4 = '+scores[candidate];
  $('mapGrid').hidden=$('selectLvl').hidden=i===0;
- if(!i){$('queryRead').textContent='These illustrative scores use a dot product divided by the square root of the feature dimension.';return}
+ if(!i){$('queryRead').textContent='These illustrative scores use a dot product divided by the square root of the feature dimension. Step through 2–4 above to inspect the four-level correlation pyramid.';return}
  const X0=raft?30:32,X1=X0+(i===3?.5:0);
  let html='';
  for(let k=0;k<4;k++){
@@ -162,7 +162,10 @@ function stepName(i){return i?'Step '+i:'Initial'}
  let [label,v,note]=variants[i];
  $('abName').textContent=label+' · '+sign(v-.187,3)+' px';$('abExplain').textContent=note;
  }
- buttons('abChart',variants.map(([label,v])=>'<span>'+label+'</span><i><b style="left:'+((v-.187)/.07*50+50)+'%;background:'+(v<.187?G:v>.187?O:M)+'"></b></i><span>'+fix(v,3)+'　'+sign(v-.187,3)+'</span>'),3,ab);ab(3);
+ buttons('abChart',variants.map(([label,v])=>{
+  const p=(v-.187)/.07*50+50,col=v<.187?G:v>.187?O:M,l=Math.min(50,p),w=Math.abs(p-50);
+  return '<span>'+label+'</span><i><u style="left:'+l+'%;width:'+w+'%;background:'+col+'"></u><b style="left:'+p+'%;background:'+col+'"></b></i><span>'+fix(v,3)+'　'+sign(v-.187,3)+'</span>';
+ }),3,ab);ab(3);
  const sota=[
   {name:'SEA-RAFT (M)',short:'M',ms:70.96,clean:1.44,final:2.86,kitti:4.64,ours:1,note:'4 updates · TartanAir pretraining. 2.0× faster than RAFT with equal Sintel Final EPE and lower KITTI Fl-all (4.64% vs. 5.10%).'},
   {name:'SEA-RAFT (L)',short:'L',ms:108.0,clean:1.31,final:2.60,kitti:4.30,ours:2,note:'12 updates (same weights as M). Adds 37.04 ms (+52.2%) to cut Sintel Final by 0.26 px and KITTI Fl-all to 4.30% — beating every baseline shown on KITTI.'},

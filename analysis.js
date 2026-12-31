@@ -94,7 +94,7 @@ function distribution(){
  const el=$('sixChart');el.replaceChildren();
  if(six){
  let max=Math.max(...ds.flatMap(a=>[a.e[2],a.e[4]]))*1.03;
- el.innerHTML='<div class="small">● Step 2　<span class="orange">■ Step 4</span>　EPE scale · 0–'+fix(max,2)+' px</div>'+ds.map(({n,e,v})=>{
+ el.innerHTML='<div class="small"><span class="blue">● Step 2</span>　<span class="orange">■ Step 4</span>　EPE scale · 0–'+fix(max,2)+' px</div>'+ds.map(({n,e,v})=>{
  let x=e[2]/max*100,y=e[4]/max*100;
  return '<div class="pairRow">'+(mode==='crop'?'<button data-name="'+n+'">'+titleOf(n)+' ↗</button>':'<span>'+titleOf(n)+'</span>')+'<div class="dumbbell" title="'+fix(e[2])+' → '+fix(e[4])+'"><span style="left:'+Math.min(x,y)+'%;width:'+Math.abs(x-y)+'%"></span><b style="left:'+x+'%"></b><b style="left:'+y+'%"></b></div><span class="'+(v>0?'orange':'green')+'">'+sign(v)+'</span></div>'
  }).join('');
@@ -104,11 +104,15 @@ function distribution(){
  }else{
  ds.sort((a,b)=>a.v-b.v);
  function pick(n){$('omit').value=n;leave()}
- const mark=a=>'<button data-name="'+a.n+'" style="--shade:'+(a.v<0?G:O)+'" aria-label="'+titleOf(a.n)+' '+sign(a.v)+'" title="'+titleOf(a.n)+' '+sign(a.v)+'">';
+ const tone=v=>{
+  const a=Math.abs(v),tier=a>=.25?3:a>=.08?2:a>=.02?1:0;
+  return (v<0?[['#d5ece9','#0b4a44'],['#80c4bc','#093531'],['#148177','#ffffff'],['#054d47','#ffffff']]:[['#f7dfd5','#75270f'],['#e8a78c','#591c09'],['#c7542c','#ffffff'],['#8f2f10','#ffffff']])[tier];
+ };
+ const mark=a=>{const [bg,fg]=tone(a.v);return '<button data-name="'+a.n+'"'+(Math.abs(a.v)>=1?' class="outlier"':'')+' style="--shade:'+bg+';--fg:'+fg+'" aria-label="'+titleOf(a.n)+' '+sign(a.v)+'" title="'+titleOf(a.n)+' '+sign(a.v)+'">'};
  $('tiles').innerHTML=ds.map(a=>mark(a)+(a.v<0?'−':'+')+'</button>').join('');
  $('localRange').onchange=()=>{rankedTable(ds,false);leave()};
  for(const id of ['tiles','dist'])$(id).onclick=e=>{let b=e.target.closest('button');if(b)pick(b.dataset.name)};
- $('groupNote').textContent='Select a tile or image name to see how omitting that image affects mean ΔEPE.';
+ $('groupNote').textContent='Darker tiles show larger |ΔEPE|; the dot marks |ΔEPE| ≥ 1 px. Select a tile or image name to see how omitting it affects mean ΔEPE.';
  options('omit',ds.map(a=>[a.n,titleOf(a.n)]),'fullmoon');
  $('search').oninput=()=>{
  const str=$('search').value.toLowerCase(),row=ds.find(a=>(a.n+' '+titleOf(a.n)).toLowerCase().includes(str));
@@ -281,10 +285,11 @@ function renderExtended(ext){
  $('extTiming').textContent='In a separate timing run on the original six images, median latency rose from '+fix(start,2)+' ms at step 4 to '+fix(end,2)+' ms at step 12 (+'+fix(end-start,2)+' ms, +'+fix((end/start-1)*100,0)+'%). RTX 3050 Laptop GPU · 30 passes per setting. On the new '+extra.count+' images, mean ρ(U, EPE) changed from '+sign(extra.rho[4],3)+' to '+sign(extra.rho[12],3)+'.';
  function curve(label,title,row,comment=''){
   const vals=row.epe;
-  let note=[2,4,8,12].map(i=>'Step '+i+' · '+fix(vals[i])).join(' → ')+' px. ';
-  if(row.count)note+=row.imp24+' of '+row.count+' improved from step 2 to 4. '+row.wors412+' of '+row.count+' worsened from step 4 to 12.';
-  else note+='Lowest EPE at step '+row.best+' ('+fix(vals[row.best])+' px). '+comment;
-  return {label,title:title+' · Mean EPE (px)',vals,note}
+  const chain=[2,4,8,12].map(i=>'Step '+i+' · '+fix(vals[i])).join(' → ')+' px.';
+  const detail=row.count
+   ?(row.imp24+' of '+row.count+' improved from step 2 to 4. '+row.wors412+' of '+row.count+' worsened from step 4 to 12.')
+   :('Lowest EPE at step '+row.best+' ('+fix(vals[row.best])+' px). '+comment);
+  return {label,title:title+' · Mean EPE (px)',vals,note:'<span class="num blue">'+chain+'</span> '+detail}
  }
  const extOpts=[
   curve('All '+all.count,'All '+all.count+' synthetic shifts',all),
@@ -317,12 +322,14 @@ function renderExtended(ext){
   s+=txt(215,212,'Update step',M,12);
   $('extCurveTitle').textContent=opt.title;
   $('extCurve').innerHTML='<svg viewBox="0 0 400 222">'+s+'</svg>';
-  $('extRead').textContent=opt.note;
+  $('extRead').innerHTML=opt.note;
  }
  function drawExtHist(){
-  const counts=ext.groups.all50.best,max=Math.max(...counts);
+  const counts=ext.groups.all50.best,max=Math.max(...counts),late=counts.slice(6).reduce((a,b)=>a+b,0);
   const bw=20,gap=6,x0=42;
   let s=path('M36 24V172H386')+txt(28,28,String(max),M,11,'end')+txt(28,176,'0',M,11,'end');
+  s+=rect(198,22,10,10,C,2)+txt(213,31,'Steps 1–5 ('+early+')',M,10.5,'start');
+  s+=rect(299,22,10,10,O,2)+txt(314,31,'Steps 6–12 ('+late+')',M,10.5,'start');
   counts.forEach((c,i)=>{
    const x=x0+i*(bw+gap),h=c/max*134,y=172-h,col=i>=1&&i<=5?C:O;
    if(c)s+=rect(x,y,bw,h,col,3)+txt(x+bw/2,y-6,String(c),K,11);
@@ -388,7 +395,7 @@ function renderExtended(ext){
   if(mbMode===0){
    const max=Math.max(...sc.flatMap(r=>[r.epe[2],r.epe[4],r.epe[12]]))*1.15;
    const X=v=>96+v/max*276;
-   s+=txt(96,14,'● Step 2   ■ Step 4   ◆ Step 12 · Mean EPE (px)',M,11,'start');
+   s+=txt(96,14,'<tspan fill="'+C+'">●</tspan> Step 2   <tspan fill="'+O+'">■</tspan> Step 4   <tspan fill="'+K+'">◆</tspan> Step 12 · Mean EPE (px)',M,11,'start');
    s+=path('M96 24V228H380')+txt(96,243,'0',M,11)+txt(X(max/2),243,fix(max/2,2),M,11)+txt(372,243,fix(max,2),M,11);
    sc.forEach((r,i)=>{
     const y=38+i*24,x2=X(r.epe[2]),x4=X(r.epe[4]),x12=X(r.epe[12]);

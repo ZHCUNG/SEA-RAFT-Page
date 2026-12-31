@@ -315,7 +315,18 @@ function labDraw(a,b,field){
  draw(lc,a,lab.l);
  if(swipe&&layer!=='a'&&layer!=='b'){
   lc.save();lc.beginPath();lc.rect(cut,0,512,320);lc.clip();draw(lc,b,lab.r);lc.restore();
-  line(lc,cut,0,cut,320,'white',3);circle(lc,cut,160,11,C);line(lc,cut-4,160,cut+4,160,'white')
+  line(lc,cut,0,cut,320,'#08122366',5);line(lc,cut,0,cut,320,'white',2.5);
+  lc.save();lc.shadowColor='#08122366';lc.shadowBlur=8;circle(lc,cut,160,13,C,'white',2);lc.restore();
+  lc.save();lc.strokeStyle='white';lc.lineWidth=1.8;lc.lineCap='round';lc.lineJoin='round';lc.beginPath();
+  lc.moveTo(cut-3,156);lc.lineTo(cut-7,160);lc.lineTo(cut-3,164);
+  lc.moveTo(cut+3,156);lc.lineTo(cut+7,160);lc.lineTo(cut+3,164);lc.stroke();lc.restore();
+  const tag=(text,x,right)=>{
+   lc.save();lc.font='600 11px Segoe UI, sans-serif';const tw=lc.measureText(text).width+14,bx=right?x-tw:x;
+   lc.fillStyle='#111b30ad';lc.beginPath();lc.roundRect(bx,10,tw,22,6);lc.fill();
+   lc.fillStyle='white';lc.fillText(text,bx+7,25);lc.restore()
+  };
+  if(cut>76)tag(stepName(lab.l),10,false);
+  if(cut<436)tag(stepName(lab.r),502,true);
  }else draw(startCanvas($('rc'),512,320),b,lab.r);
  let meta=META[lab.n];
  const scissorsPair=lab.n==='scissors'&&field==='error'&&!lab.inner&&lab.l===2&&lab.r===4;
@@ -342,7 +353,9 @@ async function renderLab(){
  let means=d.per_image.filter(row=>row.name===n&&row.region===(lab.inner?'inner':'full')).map(row=>row.epe);
  let delta=means[r]-means[l];
  const change=v=>v===0?'unchanged':(v<0?'fell by ':'rose by ')+(Math.abs(v)<.0001?'<0.0001':fix(Math.abs(v)))+' px';
+ const tone=v=>v>0?'orange':v<0?'green':'';
  $('verdict').textContent=titleOf(n)+' · '+(lab.inner?'Interior':'Image')+' mean EPE '+change(delta);
+ $('verdict').className=tone(delta);
  const outside=lab.inner&&(x<32||x>=456||y<32||y>=288),valid=!lab.invalid&&!outside;
  if(!valid)$('labPrompt').textContent=outside?'Clear the border trim to include this pixel.':'Choose a pixel outside the striped area.';
  $('origin').textContent=lab.invalid?'No matching point':outside?'Outside the selected region':'Source ('+x+', '+y+') → Ground truth ('+(x+24)+', '+y+')';
@@ -352,7 +365,11 @@ async function renderLab(){
   qs.map((q,i)=>[(i===l?'● ':i===r?'■ ':'')+stepName(i),valid?loc(q):'—',valid?fix(q.e):'—',fix(means[i]),valid?U(q.U):'—']));
  const rows=$('numbers').querySelectorAll('tbody tr');
  rows[l].className='leftStep';rows[r].className='rightStep';
- $('pointSummary').textContent=valid?'Pixel EPE '+change(v.e-u.e):'Unscored';
+ const pDelta=v.e-u.e;
+ $('pointSummary').textContent=valid?'Pixel EPE '+change(pDelta):'Unscored';
+ $('pointSummary').className=valid?tone(pDelta):'';
+ const trendVal=valid?pDelta:delta;
+ $('solution').dataset.trend=trendVal>0?'up':trendVal<0?'down':'flat';
  for(const id of ['endpoint','trajectory']){
   $(id).innerHTML=valid?plotTarget(qs,id==='trajectory'):txt(220,140,'Unscored',M,18)
  }

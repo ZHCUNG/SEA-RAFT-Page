@@ -87,7 +87,7 @@
 <div id="experiment"><div id="advanced" hidden>
 <div id="sampleDock"><div id="samples" class="row"></div></div><dialog id="sampleSheet"><div class="between"><b>Choose an example</b><button id="closeSheet">Close</button></div></dialog>
 </div>
-<div class="between comparebar"><button id="swapSample" class="mobile">Samples</button><div class="seg" id="layers"></div><div id="inputLayers" class="seg"></div>
+<div class="between comparebar"><button id="swapSample" class="mobile">Samples</button><div class="segGroup"><div class="seg" id="layers"></div><div id="inputLayers" class="seg"></div></div>
 <div class="between rounds" id="rounds"><label><input id="inside" type="checkbox">Trim 32 px per side</label><label>Left <select id="left"></select></label><label>Right <select id="right"></select></label></div></div>
 <div class="labGrid"><div>
 <div id="mobileSides" class="seg"></div>
@@ -151,7 +151,7 @@
 <svg id="texture" viewBox="0 0 530 142" role="img" aria-label="Book patch in A and three candidate locations in B"></svg>
 <div class="seg" id="choices"></div><div id="calc" class="num"></div></div>
 <div><div class="eyebrow" id="corrStep"></div><h3 id="corrTitle"></h3><p id="corrDesc"></p>
-<div class="row"><button id="corrBack" aria-label="Back">←</button><button id="corrPlay" class="primary icon" aria-label="Play the lookup"><i data-i="play"></i></button><div id="csteps" class="seg"></div><button id="corrNext" class="icon" aria-label="Next"><i data-i="arrow"></i></button></div>
+<div class="row"><button id="corrBack" class="icon" aria-label="Back"><i data-i="arrow"></i></button><button id="corrPlay" class="primary icon" aria-label="Play the lookup"><i data-i="play"></i></button><div id="csteps" class="seg"></div><button id="corrNext" class="icon" aria-label="Next"><i data-i="arrow"></i></button></div>
 </div></div>
 <div class="seg" id="selectLvl"></div><div id="mapGrid"></div><small id="queryRead"></small>
 <details><summary>Inside the update</summary>
@@ -166,7 +166,7 @@
 <div class="split lossLab">
 <div><div class="seg" id="function"></div>
 <div class="geoLine"><label for="residual">Move the slider to vary the prediction error along one axis.</label><div class="ruler"><span></span><input type="range" id="residual" min="-8" max="8" step=".1" value="0"></div><div class="between small"><span>−8</span><b>Zero error</b><span>+8</span></div></div>
-<svg id="mol" viewBox="0 0 480 278" aria-label="Residual probability density"></svg><div class="legend"><span>Mixture</span><span>Fixed scale 1</span><span><b id="wideLabel">Wide scale 4</b></span></div></div>
+<svg id="mol" viewBox="0 0 480 278" aria-label="Residual probability density"></svg><div class="legend"><span>Mixture</span><span>Fixed scale 1</span><span id="wideLabel">Wide scale 4</span></div></div>
 <div class="lossSettings"><div class="between">Residual r <output id="rv"></output></div><div class="row" id="loss"></div><p class="small" id="tradeoff"></p><details open><summary>Mixture weight and scale</summary>
 <label for="alpha" class="between">Fixed component weight α <output id="alphav"></output></label><input type="range" id="alpha" min="0" max="100" value="80">
 <label for="widthB" class="between">Wide scale b <output id="scaleValue"></output></label><input type="range" min="1" max="8" value="4" step=".25" id="widthB"><button id="alphaReset" class="quiet">Reset parameters</button></details></div></div>
@@ -184,7 +184,7 @@
 <section class="band" id="paper"><div class="wrap"><div class="eyebrow"><span>05</span>Paper results</div><h2>How do accuracy and speed compare?</h2>
 <p class="intro">Compare models within each table. Training and evaluation protocols vary.</p>
 <div class="panel"><div class="panelhead"><h3>Which changes reduce error?</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=13">Table 4 ↗</a></div>
-<div class="feature"><div><div class="abHead small"><span>Setting</span><span>vs. baseline</span><span>EPE / Δ</span></div><div id="abChart"></div></div><aside><h3 id="abName"></h3><p id="abExplain"></p></aside></div><p class="small">SEA-RAFT-S · Spring validation sequences 0045 and 0047. Δ is the change in EPE relative to the baseline without TartanAir. The effects are not additive.</p></div>
+<div class="feature"><div><div class="abHead small"><span>Setting</span><span>← Lower EPE · vs. baseline · Higher →</span><span>EPE / Δ</span></div><div id="abChart"></div></div><aside><h3 id="abName"></h3><p id="abExplain"></p></aside></div><p class="small">SEA-RAFT-S · Spring validation sequences 0045 and 0047. Δ is the change in EPE relative to the baseline without TartanAir. The effects are not additive.</p></div>
 <div class="panel"><div class="panelhead"><h3>Accuracy vs. latency on Sintel and KITTI</h3><div class="row"><div class="seg" id="benchScope"></div><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=12">Table 3 ↗</a></div></div>
 <div class="split benchmark"><div><div class="seg" id="bench"></div><div id="ml"></div></div>
 <div><p id="mlNote"></p>
@@ -195,13 +195,20 @@
 <div class="panel split paperNotes">
 <div><div class="panelhead"><h3>Spring test set</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=10">Table 1 ↗</a></div>
 <table><thead><tr><th>Method</th><th>Fine-tuned</th><th>EPE ↓</th><th>1px ↓</th></tr></thead><tbody><tr class="oursRow"><td>SEA-RAFT-M</td><td>Yes</td><td>0.363 px</td><td>3.686%</td></tr><tr class="oursRow"><td>SEA-RAFT-S</td><td>Yes</td><td>0.377 px</td><td>3.904%</td></tr><tr><td>Win-Win</td><td>Yes</td><td>0.475 px</td><td>5.371%</td></tr><tr><td>CroCoFlow</td><td>Yes</td><td>0.498 px</td><td>4.565%</td></tr><tr><td>RAFT</td><td>No</td><td>1.476* px</td><td>6.790%*</td></tr></tbody></table><p class="small">1px is the percentage of pixels with EPE above 1 px (* submitted by Spring team). The paper abstract reverses EPE and 1px; values here follow Table 1 and the <a href="https://www.spring-benchmark.org/132/">Spring leaderboard ↗</a>.</p></div>
-<div><div class="panelhead"><h3>Does TartanAir pretraining help?</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=11">Table 2 ↗</a></div><p>On the Sintel training set, pretraining SEA-RAFT-S on TartanAir before FlyingChairs and FlyingThings3D reduces Final EPE from 4.32 to 3.74 px. Clean EPE stays at 1.27 px.</p>
-<p>The Spring test scores and the synthetic shifts below use different data and evaluation protocols.</p></div></div>
+<div><div class="panelhead"><h3>Does TartanAir pretraining help?</h3><a class="source" href="https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/01065.pdf#page=11">Table 2 ↗</a></div>
+<div class="tartanBlock">
+<p>On the Sintel training set, pretraining SEA-RAFT-S on TartanAir before FlyingChairs and FlyingThings3D reduces Final EPE from 4.32 to 3.74 px. Clean EPE stays at 1.27 px.</p>
+<div class="tartanViz" aria-label="Sintel training EPE without vs. with TartanAir pretraining">
+<div class="tartanGroup"><div class="between small"><b>Sintel Final</b><span class="green num">−0.58 px (−13.4%)</span></div><div class="tartanBar"><span class="tartanLabel">Base</span><div class="tartanTrack"><i class="base" style="width:96%"></i></div><span class="num">4.32 px</span></div><div class="tartanBar"><span class="tartanLabel">+ TartanAir</span><div class="tartanTrack"><i class="gain" style="width:83.1%"></i></div><span class="num green">3.74 px</span></div></div>
+<div class="tartanGroup"><div class="between small"><b>Sintel Clean</b><span class="muted num">0.00 px</span></div><div class="tartanBar"><span class="tartanLabel">Base</span><div class="tartanTrack"><i class="base" style="width:28.2%"></i></div><span class="num">1.27 px</span></div><div class="tartanBar"><span class="tartanLabel">+ TartanAir</span><div class="tartanTrack"><i class="same" style="width:28.2%"></i></div><span class="num blue">1.27 px</span></div></div>
+</div></div>
+<p class="small">The Spring test scores and the synthetic shifts below use different data and evaluation protocols.</p></div></div>
 </div></section>
 <section id="stats" class="band wrap">
 <div class="eyebrow"><span>06</span>Further analysis</div><h2>Why does mean EPE fall when it rises on most images?</h2><p id="finding" class="intro"></p>
+<div class="statsNav" role="navigation" aria-label="Analysis topics"><a href="#statsSplit"><span>01</span>50-image split</a><a href="#cost"><span>02</span>Latency cost</a><a href="#extended"><span>03</span>Steps 0–12 &amp; texture</a><a href="#uncertainty"><span>04</span>Uncertainty U</a><a href="#realCheck"><span>05</span>Middlebury (8 pairs)</a></div>
 <div id="statsStatus" role="status"></div>
-<div class="panel"><div class="panelhead"><h3>ΔEPE = EPE at step 4 − EPE at step 2</h3><div class="seg" id="cohort"></div></div>
+<div id="statsSplit" class="panel"><div class="panelhead"><h3>ΔEPE = EPE at step 4 − EPE at step 2</h3><div class="seg" id="cohort"></div></div>
 <div class="between"><span class="row borderRow"><label>Image pairs <select id="border"><option value="crop">Paired crops</option><option value="reflect">Reflection padding</option></select></label><small id="borderNote" class="muted">(Original 6 only)</small></span><label><input id="interior" type="checkbox"> Trim 32 px per side</label></div>
 <div id="summaryGrid"><div id="tiles"></div><div class="metrics" id="groupRead"></div></div>
 <p id="groupNote" class="small"></p><div id="sixChart"></div>
@@ -209,7 +216,7 @@
 <details id="changes" open><summary>EPE by image and step</summary>
 <div class="between"><span id="rangeNote" class="small"></span><div class="row tableTools"><button id="sortDist" type="button" class="quiet">Sort: Improved first ↓</button><label id="rangeControl"><input id="localRange" type="checkbox"> Show only changes within ±0.5 px</label></div></div>
 <div id="dist" class="scroll"></div></details>
-<div id="loo"><div class="rule"></div><div class="between"><h3>Can one image reverse the trend?</h3><label>Search <input id="search" type="search" size="9" placeholder="Image name"></label><select id="omit" aria-label="Choose an image to leave out"></select></div>
+<div id="loo"><div class="rule"></div><div class="between"><h3>Can one image reverse the trend?</h3><div class="row looTools"><label>Search <input id="search" type="search" size="12" placeholder="Image name"></label><select id="omit" aria-label="Choose an image to leave out"></select></div></div>
 <div class="split"><div id="selectedImage"></div><div><p id="leaveDesc"></p><button id="openCase" class="quiet">Open in lab ↗</button><div id="recheck"></div><p id="leaveResult" aria-live="polite"></p></div></div></div>
 <details id="shiftDetails"><summary>How does the shift size affect EPE?</summary><p>We tested four horizontal shifts on the original six images using reflection padding. These 24 pairs form a separate experiment.</p><div class="seg" id="dx"></div><div id="dxChart"></div></details></div>
 <div id="cost" class="panel"><h3>How much time do two extra updates take?</h3><p>Median inference time rose by <strong>22.34 ms</strong>, from 81.92 ms at step 2 to 104.26 ms at step 4.</p>
@@ -224,7 +231,7 @@
 <div id="extPane0">
 <div class="between extBar"><div class="seg" id="extSeries"></div><label><input type="checkbox" id="extZero"> Include initial estimate (step 0)</label></div>
 <div class="split plotPair"><figure><figcaption id="extCurveTitle">Mean EPE across updates (px)</figcaption><div id="extCurve"></div></figure><figure><figcaption>Optimal step (argmin EPE) · All 50 images</figcaption><div id="extHist"></div></figure></div>
-<p id="extRead" class="num"></p>
+<p id="extRead"></p>
 <p class="small" id="extSummary"></p>
 <p class="small" id="extTiming"></p>
 </div>
